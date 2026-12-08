@@ -20,7 +20,7 @@ The tool then shows:
 - a pass/fail checklist and a floor table for each design
 - one sentence about what limits the plot
 
-All results update without a reload.
+All results update without a reload. The browser keeps your plot, roads, building type and options after a reload (localStorage). **Clear** removes the plot.
 
 ## Run it
 

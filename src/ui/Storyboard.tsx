@@ -35,7 +35,7 @@ export function closeStory(then?: () => void) {
 
 export function useStory(): Scene[] | null {
   const { result, zone } = useSolved()
-  const { roads, design, type, bigUnits, setRoadWidth, startDrawing } = useStore()
+  const { roads, design, type, bigUnits, setRoadWidth, startDrawing, demo } = useStore()
   if (!result?.ok || !roads.length) return null
   const d = result.designs.find((x) => x.id === design) ?? result.designs[0]
   const widest = Math.max(...roads.map((r) => r.width))
@@ -64,7 +64,7 @@ export function useStory(): Scene[] | null {
     {
       title: 'Welcome',
       rule: 'This tool shows what you can build on a plot in Bangkok zone ย.9: the rules, the space that the rules allow, and designs that pass.',
-      plot: `This is an example plot of ${area(result.plotArea)}. The walkthrough shows how each rule shapes the building on it.`,
+      plot: `${demo ? 'This is an example plot' : 'This is your plot'} of ${area(result.plotArea)}. The walkthrough shows how each rule shapes the building on it.`,
       layers: { envelope: true, design: true },
     },
     {
@@ -162,7 +162,7 @@ export function Storyboard() {
       </div>
       <h3>{s.title}</h3>
       <p className="story-rule">{s.rule}</p>
-      {s.plot && <p className="story-plot"><strong>{first ? 'Example:' : 'Your plot:'}</strong> {s.plot}</p>}
+      {s.plot && <p className="story-plot"><strong>{first ? 'Plot:' : 'Your plot:'}</strong> {s.plot}</p>}
       {s.why && (last ? (
         <p className="story-why"><strong>How:</strong> {s.why}</p>
       ) : (

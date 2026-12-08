@@ -1,5 +1,6 @@
 /** Inputs and view settings only. Everything else is calculated from them. */
 import { create } from 'zustand'
+import { createJSONStorage, persist } from 'zustand/middleware'
 import { DEFAULT_ASSUMPTIONS } from '../rules/yor9'
 import type { Assumptions, BuildingType, DesignId, LngLat, RoadEdge } from '../rules/types'
 import { DEMOS, type DemoId } from './demos'
@@ -50,7 +51,33 @@ type State = {
 const DEFAULT_ROAD = 8
 const first = DEMOS[0]
 
-export const useStore = create<State>((set, get) => ({
+/** Inputs that stay after a reload. View settings and results do not. */
+const SAVED = ['plot', 'roads', 'type', 'bigUnits', 'station', 'assumptions', 'demo'] as const
+type Saved = Pick<State, (typeof SAVED)[number]>
+
+const isPoint = (p: unknown) => Array.isArray(p) && p.length === 2 && p.every((v) => Number.isFinite(v))
+
+/** Use saved data only if it has the expected shape. Otherwise start on the example. */
+function readSaved(raw: unknown): Partial<Saved> {
+  if (!raw || typeof raw !== 'object') return {}
+  const s = raw as Partial<Saved>
+  const plotOk = s.plot === null || (Array.isArray(s.plot) && s.plot.length >= 3 && s.plot.every(isPoint))
+  const roadsOk = Array.isArray(s.roads) && s.roads.every((r) => Number.isInteger(r?.edge) && Number.isFinite(r?.width))
+  if (!plotOk || !roadsOk) return {}
+  return {
+    plot: s.plot,
+    roads: s.roads,
+    type: s.type === 'office' ? 'office' : 'condo',
+    bigUnits: Boolean(s.bigUnits),
+    station: Boolean(s.station),
+    assumptions: { ...DEFAULT_ASSUMPTIONS, ...(s.assumptions ?? {}) },
+    demo: s.demo === 'a' || s.demo === 'c' ? s.demo : null,
+  }
+}
+
+export const useStore = create<State>()(
+  persist(
+    (set, get) => ({
   plot: first.ring,
   roads: first.roads,
   type: 'condo',
@@ -138,4 +165,23 @@ export const useStore = create<State>((set, get) => ({
   setRoadWidth: (edge, width) => set((s) => ({ roads: s.roads.map((r) => (r.edge === edge ? { edge, width } : r)) })),
   set: (patch) => set(patch),
   moveTo: (points) => set((s) => ({ focus: { n: s.focus.n + 1, points } })),
-}))
+    }),
+    {
+      name: 'yor9-inputs',
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (s) => Object.fromEntries(SAVED.map((k) => [k, s[k]])) as Saved,
+      // Open the map on the saved plot.
+      merge: (raw, current) => {
+        const saved = readSaved(raw)
+        const plot = saved.plot === undefined ? current.plot : saved.plot
+        return {
+          ...current,
+          ...saved,
+          focus: { n: current.focus.n + 1, points: plot ?? current.focus.points },
+          mapCentre: plot?.[0] ?? current.mapCentre,
+        }
+      },
+    },
+  ),
+)
