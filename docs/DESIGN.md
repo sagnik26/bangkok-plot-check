@@ -76,14 +76,18 @@ If the finished plot still cannot be used, the card shows the reason. After 4 se
 
 ## Inputs panel
 
-| Step | Controls |
-|---|---|
-| 1. Draw the plot | Draw a plot / Draw again, Clear; area and zone in one line |
-| 2. Mark the roads | the tool guesses road edges from the map data and labels them "guess"; click edges to change; one width field for each road |
-| 3. Choose the building | Condo or Office |
-| More options (closed) | the 60 m² unit or station switch, and the assumptions |
+The panel answers one question: "What did I enter?" (changed on 9 Dec 2026).
 
-A step shows a green tick when it is complete.
+| Step | Open | Folded (complete) |
+|---|---|---|
+| 1. Plot | Draw a plot / Draw again, Clear, the help for corners | "✓ Plot 3,881 m² · ย.9-30 Edit" |
+| 2. Roads | the guessed road edges, one width field for each road, the help | "✓ Roads 2 roads · 8 m Edit" ("guessed, check" when a width is a guess) |
+| Building | Condo or Office on one line | — |
+| ⚙ Options (closed) | the 60 m² unit or station switch, and the assumptions | — |
+
+- A complete step folds into one line. "Edit" opens it again. "Done" folds it.
+- Help shows only in an open step.
+- The Tour opens the step that it points at.
 
 ## Views
 
@@ -107,13 +111,14 @@ A step shows a green tick when it is complete.
 
 ## Results panel
 
-Show the parts in this order:
+The panel answers one question: "What can I build?" Show the parts in this order:
 
-1. **Main limit.** One plain sentence.
-2. **Design tabs.** Biggest, More garden and Tower, each with "fits" or "no".
-3. **Key numbers.** Total floor area (large), height and floors, usable area, open space, parking.
-4. **Verdict.** "Passes all N checks", or the reason why the design is not possible.
-5. **Closed sections:** Checklist, Floors, Rules that apply.
+1. **Answer.** The total floor area (large) and a badge "✓ Fits all N rules". Below it, one line: floors, height and parking.
+2. **Why this size.** The main limit in one plain sentence, in small text.
+3. **Design chips.** Biggest, More garden and Tower. A design that does not fit has a dashed, grey chip with ✕. Its hover text gives the reason.
+4. **Details (closed).** One drawer with four tabs: Checklist, Numbers, Floors, Rules. Numbers has usable area and open space. Rules has the notes of the calculation and the sources.
+
+If the selected design does not fit, a red note with the reason replaces the answer.
 
 ## States
 

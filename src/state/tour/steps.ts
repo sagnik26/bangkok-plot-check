@@ -135,7 +135,7 @@ export const STEPS: Step[] = [
     body: (c) =>
       c.limit === null
         ? 'The result shows here when the plot has a road edge.'
-        : `"Main limit" names the rule that limits your plot most. Now: ${c.limit} The tabs show up to three designs: Biggest, More garden and Tower. ${
+        : `The large number is the floor area that you can build. "Why this size" names the rule that limits your plot most: ${c.limit} The chips show up to three designs: Biggest, More garden and Tower. ${
             c.passingDesigns ? `${c.passingDesigns} of them fit.` : 'None fits this plot. Try a larger plot or a wider road.'
           }`,
     kind: 'look',
@@ -156,7 +156,7 @@ export const STEPS: Step[] = [
     target: 'checklist',
     title: 'Check each rule',
     body: () =>
-      'The checklist compares the design with each rule: what the rule needs, what the design has, and the clause. A red row fails.',
+      'Details has the checklist, the numbers, the floors and the rules. The checklist compares the design with each rule: what the rule needs, what the design has, and the clause. A red row fails.',
     kind: 'look',
     setup: { rightOpen: true, openChecklist: true },
   },
