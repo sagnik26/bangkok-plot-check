@@ -32,7 +32,7 @@ The screenshots belong to their owners, so they are not in the repo.
 Changed on 8 Dec 2026 after user feedback: the first layout had fixed side columns and too many controls.
 
 - The map and the 3D view fill the screen under a thin header.
-- The header has the name, the view switch (Map, Map + 3D, 3D) and a Tour button. The first visit opens the walkthrough on example plot A.
+- The header has the name, the view switch (Map, Map + 3D, 3D) and a **Rules** menu item. Rules opens a modal with each rule, the value for the current plot, the reason and the clause.
 - "Your plot" floats at the left. "What you can build" floats at the right.
 - Each panel collapses to a small button.
 - The map and the 3D camera move their centre to the part that the panels do not cover.
@@ -72,8 +72,7 @@ Show the parts in this order:
 2. **Design tabs.** Biggest, More garden and Tower, each with "fits" or "no".
 3. **Key numbers.** Total floor area (large), height and floors, usable area, open space, parking.
 4. **Verdict.** "Passes all N checks", or the reason why the design is not possible.
-5. **Walkthrough** (▶ Tour in the header; opens by itself on the first visit): a six-step story in the 3D view: zone density, road size, setbacks, height from the road, open space and parking, result. Each step gives the rule, the value for this plot, why the rule exists and the clause. The 3D view adds the allowed space at step 3 and the design at step 5.
-6. **Closed sections:** Checklist, Floors, Rules that apply.
+5. **Closed sections:** Checklist, Floors, Rules that apply.
 
 ## States
 

@@ -8,13 +8,13 @@ Live link: not deployed yet.
 
 ## What it does
 
-1. Draw a plot of any shape on the map. The page opens on an example plot with a walkthrough of the rules.
+1. Draw a plot of any shape on the map. The page opens on an example plot.
 2. Check the road edges. The tool guesses them from the map data and labels each guess. Click an edge to add or remove a road, and enter the real width.
 3. Select condominium or office.
 
 The tool then shows:
 
-- the rules that apply, each with its clause
+- the rules that apply, each with its clause (**Rules** in the header)
 - the allowed space in 3D, between the real buildings and roads
 - up to three designs: Maximum area, More open space and Tower
 - a pass/fail checklist and a floor table for each design

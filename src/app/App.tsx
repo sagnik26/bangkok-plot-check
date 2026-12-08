@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense } from 'react'
 import { InputsPanel } from '../ui/InputsPanel'
 import { ResultsPanel } from '../ui/ResultsPanel'
-import { TOUR_KEY } from '../ui/Storyboard'
+import { RulesModal } from '../ui/RulesModal'
 import { APP_NAME } from './brand'
 import { useStore, type View } from './store'
 
@@ -16,23 +16,7 @@ const VIEWS: { id: View; label: string }[] = [
 ]
 
 export function App() {
-  const { view, loadDemo, set, leftOpen, rightOpen, story, plot, roads } = useStore()
-
-  const startTour = () => {
-    if (!plot || !roads.length) loadDemo('a')
-    set({ story: 0, view: '3d', leftOpen: false, rightOpen: false })
-  }
-
-  // The walkthrough opens by itself on the first visit only.
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(TOUR_KEY)) return
-      localStorage.setItem(TOUR_KEY, '1')
-    } catch {
-      return
-    }
-    set({ story: 0, view: '3d', leftOpen: false, rightOpen: false })
-  }, [set])
+  const { view, set, leftOpen, rightOpen, rulesOpen } = useStore()
   return (
     <div className="app">
       <header>
@@ -42,15 +26,18 @@ export function App() {
             <button key={v.id} aria-pressed={view === v.id} onClick={() => set({ view: v.id })}>{v.label}</button>
           ))}
         </div>
-        <button className="tour-btn" onClick={startTour} aria-pressed={story !== null}>▶ Tour</button>
+        <nav className="menu" aria-label="Menu">
+          <button aria-pressed={rulesOpen} aria-haspopup="dialog" onClick={() => set({ rulesOpen: true })}>Rules</button>
+        </nav>
       </header>
-      <main className={`${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'} ${story !== null ? 'story-open' : ''}`}>
+      <main className={`${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'}`}>
         <section className={`views view-${view}`}>
           <Suspense fallback={<div className="map loading">Loading the map…</div>}><PlotMap /></Suspense>
           <Suspense fallback={<div className="scene loading">Loading 3D…</div>}><Scene3D /></Suspense>
         </section>
         <InputsPanel />
         <ResultsPanel />
+        <RulesModal />
       </main>
     </div>
   )

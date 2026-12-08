@@ -1,2 +1,2 @@
-/** Name shown in the header and the browser tab. A neutral working title for now; the planned name is "Bangkok Plot Check". */
-export const APP_NAME = 'Plot Studio'
+/** Name shown in the header and the browser tab. The product name. */
+export const APP_NAME = 'Bangkok Plot Check'

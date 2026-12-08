@@ -26,8 +26,8 @@ type State = {
   focus: { n: number; points: LngLat[] }
   /** Map centre, rounded to about 100 m. The 3D view shows this place when there is no plot. */
   mapCentre: LngLat
-  /** Step of the rules story, or null when it is closed. */
-  story: number | null
+  /** The rules modal is open. */
+  rulesOpen: boolean
   /** Search of the map data for roads next to a new plot. */
   roadSearch: 'idle' | 'searching' | 'found' | 'none' | 'failed'
   findRoads: () => Promise<void>
@@ -44,7 +44,7 @@ type State = {
   removeCorner: (i: number) => void
   toggleRoad: (edge: number) => void
   setRoadWidth: (edge: number, width: number) => void
-  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'showEnvelope' | 'showSurroundings' | 'leftOpen' | 'rightOpen' | 'mapCentre' | 'story'>>) => void
+  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'showEnvelope' | 'showSurroundings' | 'leftOpen' | 'rightOpen' | 'mapCentre' | 'rulesOpen'>>) => void
   moveTo: (points: LngLat[]) => void
 }
 
@@ -94,7 +94,7 @@ export const useStore = create<State>()(
   rightOpen: true,
   focus: { n: 1, points: first.ring },
   mapCentre: first.ring[0],
-  story: null,
+  rulesOpen: false,
   roadSearch: 'idle',
 
   loadDemo: (id) => {
@@ -102,7 +102,7 @@ export const useStore = create<State>()(
     set({ roadSearch: 'idle', plot: d.ring, roads: d.roads, demo: id, drawing: null, design: 'max', focus: { n: get().focus.n + 1, points: d.ring } })
   },
   // Drawing needs the map. Split keeps the 3D view visible too.
-  startDrawing: () => set((s) => ({ drawing: [], story: null, view: s.view === '3d' ? 'split' : s.view })),
+  startDrawing: () => set((s) => ({ drawing: [], rulesOpen: false, view: s.view === '3d' ? 'split' : s.view })),
   addPoint: (p) => set((s) => (s.drawing ? { drawing: [...s.drawing, p] } : {})),
   undoPoint: () => set((s) => (s.drawing ? { drawing: s.drawing.slice(0, -1) } : {})),
   finishDrawing: () => {
@@ -132,7 +132,7 @@ export const useStore = create<State>()(
     }
   },
   cancelDrawing: () => set({ drawing: null }),
-  clear: () => set({ plot: null, story: null, roads: [], demo: null, drawing: null, roadSearch: 'idle' }),
+  clear: () => set({ plot: null, roads: [], demo: null, drawing: null, roadSearch: 'idle' }),
   moveCorner: (i, p) => set((s) => (s.plot ? { plot: s.plot.map((q, k) => (k === i ? p : q)), demo: null } : {})),
   insertCorner: (edge, p) =>
     set((s) => {
