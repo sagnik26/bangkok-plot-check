@@ -165,16 +165,15 @@ export const STEPS: Step[] = [
     target: 'rules',
     title: 'All rules in one place',
     body: () =>
-      '"Rules for this plot" gives the main limits at a glance. "See all rules" explains each rule with the value for your plot, the reason and the source.',
+      'Rules at the top left explains each rule of zone ย.9, with the value for your plot, the reason and the source.',
     kind: 'look',
-    setup: { leftOpen: true },
   },
   {
     id: 'next',
     target: 'left',
     title: 'Try changes',
     body: () =>
-      'Drag a corner, change a road width or switch condo and office. Everything updates at once. The browser keeps your plot after a reload. "How it works" at the top right shows these steps again.',
+      'Drag a corner, change a road width or switch condo and office. Everything updates at once. The browser keeps your plot after a reload. "Tour" at the top right shows these steps again.',
     kind: 'look',
     setup: { leftOpen: true },
   },

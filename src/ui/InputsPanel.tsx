@@ -1,7 +1,7 @@
 import { useSolved } from '../app/solver'
 import { useStore } from '../app/store'
 import { outlineProblem, ringArea } from '../geometry/measure'
-import { DEFAULT_ASSUMPTIONS, LARGE, OPEN_SPACE_SHARE, YOR9 } from '../rules/yor9'
+import { DEFAULT_ASSUMPTIONS } from '../rules/yor9'
 import type { Assumptions } from '../rules/types'
 import { NumberField } from './NumberField'
 import { Panel } from './Panel'
@@ -84,8 +84,6 @@ export function InputsPanel() {
         </div>
       </Step>
 
-      <RulesBox />
-
       <details className="more">
         <summary>More options{changed ? ' (changed)' : ''}</summary>
         {s.type === 'condo' ? (
@@ -109,39 +107,3 @@ export function InputsPanel() {
   )
 }
 
-/** Short summary of the main rules for the current plot. The button opens all rules. */
-function RulesBox() {
-  const s = useStore()
-  const { result, roads } = useSolved()
-  const solved = result?.ok ? result : null
-  const widest = roads.length ? Math.max(...roads.map((r) => r.width)) : null
-  const lines = [
-    {
-      label: 'Total floor area',
-      value: solved ? `up to ${area(solved.plotArea * YOR9.far)}` : `up to ${YOR9.far} × plot area`,
-    },
-    { label: 'Open space', value: `at least ${Math.round(OPEN_SPACE_SHARE[s.type] * 100)}% of plot` },
-    {
-      label: 'Height',
-      value:
-        widest === null
-          ? 'set by the road width'
-          : widest >= LARGE.road
-            ? `tall allowed (${widest} m road)`
-            : `under ${LARGE.height} m (${widest} m road)`,
-    },
-  ]
-  return (
-    <section className="rules-box" data-tour="rules" aria-labelledby="rules-box-title">
-      <h3 id="rules-box-title"><span aria-hidden>§</span>Rules for this plot</h3>
-      <dl>
-        {lines.map((l) => (
-          <div key={l.label}><dt>{l.label}</dt><dd>{l.value}</dd></div>
-        ))}
-      </dl>
-      <button className="rules-open" aria-haspopup="dialog" onClick={() => s.set({ rulesOpen: true })}>
-        See all rules and sources →
-      </button>
-    </section>
-  )
-}

@@ -36,7 +36,7 @@ export function ResultsPanel() {
     </Panel>
   )
 
-  if (!plot) return message('No plot yet', 'Draw a plot on the map. "How it works" at the top right shows the steps.')
+  if (!plot) return message('No plot yet', 'Draw a plot on the map. "Tour" at the top right shows the steps.')
   if (zone?.status === 'outside')
     return message('Outside zone ย.9', 'This tool covers the brown ย.9 areas only.',
       <button className="primary" onClick={() => moveTo([zone.nearest, zone.nearest])}>Go to the nearest ย.9 area</button>)

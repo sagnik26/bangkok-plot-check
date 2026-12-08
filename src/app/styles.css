@@ -197,16 +197,13 @@ button.guide-skip { padding: 0; margin-bottom: 8px; font-size: 12.5px; }
 .guide-warn-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 
 .help-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--accent); color: var(--accent); background: #eef3fe; border-radius: 999px; padding: 4px 14px 4px 5px; font-weight: 600; font-size: 13.5px; }
-.help-btn span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; }
+.help-btn span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 9px; padding-left: 1px; }
 .help-btn:hover { background: #dfe8fd; }
 .help-btn[aria-pressed='true'] { background: var(--accent); color: #fff; }
 .help-btn[aria-pressed='true'] span { background: #fff; color: var(--accent); }
-.rules-box { margin: 10px 0 4px; padding: 10px 12px; border: 1px solid #c7d6fb; background: #f5f8ff; border-radius: 10px; }
-.rules-box h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 6px; }
-.rules-box h3 span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #1e3a8a; color: #fff; font-size: 12px; }
-.rules-box dl { display: grid; gap: 3px; font-size: 12.5px; margin-bottom: 8px; }
-.rules-box dl div { display: flex; justify-content: space-between; gap: 8px; }
-.rules-box dt { color: var(--muted); white-space: nowrap; }
-.rules-box dd { text-align: right; font-variant-numeric: tabular-nums; }
-button.rules-open { width: 100%; background: #fff; border: 1px solid var(--accent); color: var(--accent); font-weight: 600; font-size: 13px; }
-button.rules-open:hover { background: #eef3fe; }
+
+.rules-btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #c7d6fb; background: #f5f8ff; color: #1e3a8a; border-radius: 8px; padding: 4px 12px 4px 5px; font-weight: 600; font-size: 13.5px; }
+.rules-btn span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #1e3a8a; color: #fff; font-size: 12px; }
+.rules-btn:hover { background: #e6eefe; }
+.rules-btn[aria-pressed='true'] { background: #1e3a8a; color: #fff; }
+.rules-btn[aria-pressed='true'] span { background: #fff; color: #1e3a8a; }
