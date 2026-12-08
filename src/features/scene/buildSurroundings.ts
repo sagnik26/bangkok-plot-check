@@ -37,12 +37,37 @@ function makeMaterials() {
   }
 }
 
-function mesh(parts: THREE.BufferGeometry[], material: THREE.Material, tip: string, shadows: { cast: boolean; receive: boolean }): THREE.Mesh[] {
+/** What a click on an existing building shows. */
+export type BuildingInfo = { height: number; guessed: boolean; area: number; poly: Poly }
+
+/** A merged mesh of many buildings: the first vertex of each part, and the building of that part. */
+export type PartIndex = { starts: number[]; owners: BuildingInfo[] }
+
+/** The building of a vertex in a merged mesh (parts are in order, so a binary search finds it). */
+export function ownerOf(index: PartIndex, vertex: number): BuildingInfo | null {
+  let lo = 0, hi = index.starts.length - 1
+  if (hi < 0 || vertex < 0) return null
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (index.starts[mid] <= vertex) lo = mid
+    else hi = mid - 1
+  }
+  return index.owners[lo] ?? null
+}
+
+function mesh(parts: THREE.BufferGeometry[], material: THREE.Material, tip: string, shadows: { cast: boolean; receive: boolean }, owners?: BuildingInfo[]): THREE.Mesh[] {
   if (!parts.length) return []
+  // Note the first vertex of each part before the merge, so that a click can find its building.
+  const starts: number[] = []
+  let count = 0
+  for (const p of parts) {
+    starts.push(count)
+    count += p.getAttribute('position').count
+  }
   const geometry = mergeGeometries(parts)
   parts.forEach((p) => p.dispose())
   const m = new THREE.Mesh(geometry, material)
-  m.userData = { tip }
+  m.userData = owners ? { tip, parts: { starts, owners } satisfies PartIndex } : { tip }
   m.castShadow = shadows.cast
   m.receiveShadow = shadows.receive
   return [m]
@@ -151,8 +176,10 @@ export function buildContext(data: ContextData): THREE.Object3D[] {
   const colour = new THREE.Color()
 
   // Two sets, so that the hover text can say where the height comes from.
-  const measured = { walls: [] as THREE.BufferGeometry[], roofs: [] as THREE.BufferGeometry[] }
-  const invented = { walls: [] as THREE.BufferGeometry[], roofs: [] as THREE.BufferGeometry[] }
+  // The owner lists keep the building of each wall and roof part, in the same order.
+  const empty = () => ({ walls: [] as THREE.BufferGeometry[], roofs: [] as THREE.BufferGeometry[], wallOwners: [] as BuildingInfo[], roofOwners: [] as BuildingInfo[] })
+  const measured = empty()
+  const invented = empty()
 
   for (const building of withoutOverlaps(data.buildings)) {
     const { poly } = building
@@ -162,13 +189,19 @@ export function buildContext(data: ContextData): THREE.Object3D[] {
     const guessed = isPlaceholder(building.height)
     const height = guessed ? illustrativeHeight(area, pick, noise(at.y, at.x)) : building.height
     const set = guessed ? invented : measured
+    const info: BuildingInfo = { height, guessed, area, poly }
+    const roof = (g: THREE.BufferGeometry) => {
+      set.roofs.push(g)
+      set.roofOwners.push(info)
+    }
     set.walls.push(walls(poly, 0, height, colour.setHex(WALLS[Math.floor(pick * WALLS.length)])))
+    set.wallOwners.push(info)
     if (height <= 9 && poly.outer.length === 4 && !poly.holes.length && area < 220) {
-      set.roofs.push(pitchedRoof(poly.outer, height, colour.setHex(ROOFS[Math.floor(pick * ROOFS.length)])))
+      roof(pitchedRoof(poly.outer, height, colour.setHex(ROOFS[Math.floor(pick * ROOFS.length)])))
       continue
     }
-    set.roofs.push(flatRoof(poly, height, colour.setHex(FLAT_ROOF)))
-    if (area > 90 && pointInRing(at, poly.outer)) set.roofs.push(roofBox(at, height, colour.setHex(0x8e8a82)))
+    roof(flatRoof(poly, height, colour.setHex(FLAT_ROOF)))
+    if (area > 90 && pointInRing(at, poly.outer)) roof(roofBox(at, height, colour.setHex(0x8e8a82)))
   }
 
   const roads = data.roads.flatMap((r) => r.line.slice(1).map((b, i) => strip(r.line[i], b, r.width, 0, -0.15)))
@@ -182,10 +215,10 @@ export function buildContext(data: ContextData): THREE.Object3D[] {
   const madeUp = 'Existing building. Outline from OpenStreetMap. The map has no height for it: the height shown is invented for illustration, from the size of the building.'
   return [
     ground,
-    ...mesh(measured.walls, m.wall, fromMap, { cast: true, receive: true }),
-    ...mesh(measured.roofs, m.solid, fromMap, { cast: true, receive: true }),
-    ...mesh(invented.walls, m.wall, madeUp, { cast: true, receive: true }),
-    ...mesh(invented.roofs, m.solid, madeUp, { cast: true, receive: true }),
+    ...mesh(measured.walls, m.wall, fromMap, { cast: true, receive: true }, measured.wallOwners),
+    ...mesh(measured.roofs, m.solid, fromMap, { cast: true, receive: true }, measured.roofOwners),
+    ...mesh(invented.walls, m.wall, madeUp, { cast: true, receive: true }, invented.wallOwners),
+    ...mesh(invented.roofs, m.solid, madeUp, { cast: true, receive: true }, invented.roofOwners),
     ...mesh(roads, m.road, 'Existing road (OpenStreetMap; width is an estimate)', { cast: false, receive: true }),
     ...mesh(markings(data.roads), m.marking, 'Road marking for illustration only', { cast: false, receive: true }),
     ...trees(treePlaces(data), m.leaf),

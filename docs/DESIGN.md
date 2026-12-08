@@ -102,6 +102,9 @@ The panel answers one question: "What did I enter?" (changed on 9 Dec 2026).
 - Most buildings have no height in the map data. For these, the tool invents a height from the size of the building, like a model city. The hover text says which heights are invented.
 - The selected design uses the same style: walls with windows, a light slab at each floor, a roof with equipment. It keeps its own colours: blue glass for an office, blue windows for a condo, a dark open base for parking and a blue roof.
 - The road widths are assumed from the road type. The other details are illustrative, and the legend says so.
+- Click a building in the 3D view (added on 9 Dec 2026). A drag turns the view and does not count as a click. Esc closes a card.
+  - Click your building: the result panel opens, and a small card shows the design chips and Condo / Office. Click it again to close both.
+  - Click an existing building: it turns orange and a card shows its height, storeys and footprint. The card says if the height is invented.
 - No tree comes near the plot.
 - The allowed space as a transparent volume with clear edges.
 - The selected design inside it, floor by floor.
