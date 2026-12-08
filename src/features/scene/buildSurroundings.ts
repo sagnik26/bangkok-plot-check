@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { centroid, pointInRing } from '../../geometry/measure'
 import type { Poly, Pt, Ring } from '../../rules/types'
 import { strip } from './buildMeshes'
+import { facadeTexture, flatRoof, noise, pitchedRoof, roofBox, signedArea, STOREY, walls } from './cityStyle'
 
 export type ContextData = {
   buildings: { height: number; poly: Poly }[]
@@ -22,23 +23,12 @@ const ROOFS = [0xd98a5f, 0xcf7a52, 0xdd9c6c]
 const FLAT_ROOF = 0xd9d4c9
 const LEAVES = [0x86ad6a, 0x9cbd78, 0x739c5e]
 
-const BAY = 3.2 // width of one window bay, m
-const STOREY = 3 // m
-
-function windowTexture(): THREE.Texture {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 64
-  const c = canvas.getContext('2d')!
+const windowTexture = () => facadeTexture((c) => {
   c.fillStyle = '#fff'
   c.fillRect(0, 0, 64, 64)
   c.fillStyle = '#8fa0ae'
   c.fillRect(18, 16, 28, 32)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.anisotropy = 8
-  return texture
-}
+})
 
 let shared: ReturnType<typeof makeMaterials> | null = null
 function makeMaterials() {
@@ -51,73 +41,6 @@ function makeMaterials() {
     leaf: new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
   }
 }
-
-/** The same place always gets the same value from 0 to 1. */
-const noise = (x: number, y: number) => {
-  const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
-  return s - Math.floor(s)
-}
-
-const signedArea = (r: Ring) => r.reduce((s, p, i) => s + p.x * r[(i + 1) % r.length].y - r[(i + 1) % r.length].x * p.y, 0) / 2
-
-function geometryOf(position: ArrayLike<number>, colour: THREE.Color, uv?: number[]): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(Array.from(position), 3))
-  const colours = new Float32Array(position.length)
-  for (let i = 0; i < colours.length; i += 3) colour.toArray(colours, i)
-  g.setAttribute('color', new THREE.BufferAttribute(colours, 3))
-  if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  g.computeVertexNormals()
-  return g
-}
-
-function walls(poly: Poly, height: number, colour: THREE.Color): THREE.BufferGeometry {
-  const position: number[] = []
-  const uv: number[] = []
-  const storeys = Math.max(1, Math.round(height / STOREY))
-  ;[poly.outer, ...poly.holes].forEach((ring, index) => {
-    // Faces look out of the building: outer ring counter-clockwise, holes clockwise.
-    const r = signedArea(ring) > 0 === (index === 0) ? ring : [...ring].reverse()
-    r.forEach((a, i) => {
-      const b = r[(i + 1) % r.length]
-      const bays = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / BAY))
-      position.push(a.x, 0, -a.y, b.x, 0, -b.y, b.x, height, -b.y, a.x, 0, -a.y, b.x, height, -b.y, a.x, height, -a.y)
-      uv.push(0, 0, bays, 0, bays, storeys, 0, 0, bays, storeys, 0, storeys)
-    })
-  })
-  return geometryOf(position, colour, uv)
-}
-
-/** Copy the points of a three.js shape and give them one colour. */
-function painted(source: THREE.BufferGeometry, colour: THREE.Color): THREE.BufferGeometry {
-  const flat = source.index ? source.toNonIndexed() : source
-  const g = geometryOf(flat.getAttribute('position').array, colour)
-  if (flat !== source) flat.dispose()
-  source.dispose()
-  return g
-}
-
-function flatRoof(poly: Poly, height: number, colour: THREE.Color): THREE.BufferGeometry {
-  const vec = (r: Ring) => r.map((p) => new THREE.Vector2(p.x, p.y))
-  const shape = new THREE.Shape(vec(poly.outer))
-  shape.holes = poly.holes.map((h) => new THREE.Path(vec(h)))
-  return painted(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, height, 0), colour)
-}
-
-/** Pointed roof for a small house with four corners. */
-function pitchedRoof(ring: Ring, height: number, colour: THREE.Color): THREE.BufferGeometry {
-  const r = signedArea(ring) > 0 ? ring : [...ring].reverse()
-  const top = centroid(r)
-  const position = r.flatMap((a, i) => {
-    const b = r[(i + 1) % r.length]
-    return [a.x, height, -a.y, b.x, height, -b.y, top.x, height + 1.8, -top.y]
-  })
-  return geometryOf(position, colour)
-}
-
-/** Small equipment box on a large flat roof. */
-const roofBox = (at: Pt, height: number, colour: THREE.Color) =>
-  painted(new THREE.BoxGeometry(2.4, 1.2, 2.4).translate(at.x, height + 0.6, -at.y), colour)
 
 function mesh(parts: THREE.BufferGeometry[], material: THREE.Material, tip: string, shadows: { cast: boolean; receive: boolean }): THREE.Mesh[] {
   if (!parts.length) return []
@@ -189,23 +112,49 @@ function markings(roads: ContextData['roads']): THREE.BufferGeometry[] {
   return dashes
 }
 
+/**
+ * The map tiles give 5 m to a building with no height data, and the loader uses 6 m when the value is missing.
+ * Most buildings in Bangkok have one of these values.
+ */
+const isPlaceholder = (height: number) => height === 5 || height === 6
+
+/**
+ * An invented height for a building with no height data, like a model city:
+ * a small footprint gets a low house, a large footprint gets a taller block, and a few become towers.
+ * Not data. The hover text says so.
+ */
+function illustrativeHeight(area: number, a: number, b: number): number {
+  const storeys =
+    area < 120 ? 2 + Math.floor(a * 2) // 2 to 3: shophouses and houses
+    : area < 400 ? 3 + Math.floor(a * 4) // 3 to 6
+    : area < 1500 ? 4 + Math.floor(a * 7) + (b > 0.85 ? 8 : 0) // 4 to 10, some to 18
+    : 6 + Math.floor(a * 10) + (b > 0.7 ? 12 : 0) // 6 to 15, some to 27
+  return storeys * STOREY
+}
+
 export function buildContext(data: ContextData): THREE.Object3D[] {
   const m = (shared ??= makeMaterials())
-  const wallParts: THREE.BufferGeometry[] = []
-  const roofParts: THREE.BufferGeometry[] = []
   const colour = new THREE.Color()
 
-  for (const { poly, height } of data.buildings) {
+  // Two sets, so that the hover text can say where the height comes from.
+  const measured = { walls: [] as THREE.BufferGeometry[], roofs: [] as THREE.BufferGeometry[] }
+  const invented = { walls: [] as THREE.BufferGeometry[], roofs: [] as THREE.BufferGeometry[] }
+
+  for (const building of data.buildings) {
+    const { poly } = building
     const at = centroid(poly.outer)
     const area = Math.abs(signedArea(poly.outer))
     const pick = noise(at.x, at.y)
-    wallParts.push(walls(poly, height, colour.setHex(WALLS[Math.floor(pick * WALLS.length)])))
+    const guessed = isPlaceholder(building.height)
+    const height = guessed ? illustrativeHeight(area, pick, noise(at.y, at.x)) : building.height
+    const set = guessed ? invented : measured
+    set.walls.push(walls(poly, 0, height, colour.setHex(WALLS[Math.floor(pick * WALLS.length)])))
     if (height <= 9 && poly.outer.length === 4 && !poly.holes.length && area < 220) {
-      roofParts.push(pitchedRoof(poly.outer, height, colour.setHex(ROOFS[Math.floor(pick * ROOFS.length)])))
+      set.roofs.push(pitchedRoof(poly.outer, height, colour.setHex(ROOFS[Math.floor(pick * ROOFS.length)])))
       continue
     }
-    roofParts.push(flatRoof(poly, height, colour.setHex(FLAT_ROOF)))
-    if (area > 90 && pointInRing(at, poly.outer)) roofParts.push(roofBox(at, height, colour.setHex(0xb9b6ae)))
+    set.roofs.push(flatRoof(poly, height, colour.setHex(FLAT_ROOF)))
+    if (area > 90 && pointInRing(at, poly.outer)) set.roofs.push(roofBox(at, height, colour.setHex(0xb9b6ae)))
   }
 
   const roads = data.roads.flatMap((r) => r.line.slice(1).map((b, i) => strip(r.line[i], b, r.width, 0, -0.15)))
@@ -215,11 +164,14 @@ export function buildContext(data: ContextData): THREE.Object3D[] {
   ground.receiveShadow = true
   ground.userData = { tip: 'Ground around the plot' }
 
-  const building = 'Existing building. Outline from OpenStreetMap. The height is mostly a placeholder, not measured. Colour, windows and roof are illustrative.'
+  const fromMap = 'Existing building. Outline and height from OpenStreetMap. Colour, windows and roof are illustrative.'
+  const madeUp = 'Existing building. Outline from OpenStreetMap. The map has no height for it: the height shown is invented for illustration, from the size of the building.'
   return [
     ground,
-    ...mesh(wallParts, m.wall, building, { cast: true, receive: true }),
-    ...mesh(roofParts, m.solid, building, { cast: true, receive: true }),
+    ...mesh(measured.walls, m.wall, fromMap, { cast: true, receive: true }),
+    ...mesh(measured.roofs, m.solid, fromMap, { cast: true, receive: true }),
+    ...mesh(invented.walls, m.wall, madeUp, { cast: true, receive: true }),
+    ...mesh(invented.roofs, m.solid, madeUp, { cast: true, receive: true }),
     ...mesh(roads, m.road, 'Existing road (OpenStreetMap; width is an estimate)', { cast: false, receive: true }),
     ...mesh(markings(data.roads), m.marking, 'Road marking for illustration only', { cast: false, receive: true }),
     ...trees(treePlaces(data), m.leaf),

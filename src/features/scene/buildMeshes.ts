@@ -1,7 +1,9 @@
 /** Ground plane is x (east) and -z (north). y is up. */
 import * as THREE from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { centroid, pointInRing } from '../../geometry/measure'
 import type { Floor, Poly, Pt, RoadEdge, Ring } from '../../rules/types'
+import { facadeTexture, flatRoof, roofBox, signedArea, walls } from './cityStyle'
 
 const lambert = (color: number, extra: THREE.MeshLambertMaterialParameters = {}) =>
   new THREE.MeshLambertMaterial({ color, ...extra })
@@ -9,14 +11,11 @@ const lambert = (color: number, extra: THREE.MeshLambertMaterialParameters = {})
 const materials = {
   plot: lambert(0x9fdcae),
   road: lambert(0xd9a05b),
-  floor: lambert(0x60a5fa),
-  parking: lambert(0x9ca3af),
   envelope: new THREE.MeshBasicMaterial({ color: 0x1d4ed8, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide }),
 }
 const lines = {
   plot: new THREE.LineBasicMaterial({ color: 0x1d4ed8 }),
   road: new THREE.LineBasicMaterial({ color: 0x92400e }),
-  design: new THREE.LineBasicMaterial({ color: 0x1e3a5f }),
   envelope: new THREE.LineBasicMaterial({ color: 0x1d4ed8, transparent: true, opacity: 0.55 }),
 }
 
@@ -26,14 +25,6 @@ function shapeOf(poly: Poly): THREE.Shape {
   const shape = new THREE.Shape(vec(poly.outer))
   shape.holes = poly.holes.map((h) => new THREE.Path(vec(h)))
   return shape
-}
-
-function prism(poly: Poly, bottom: number, top: number): THREE.BufferGeometry {
-  const g = new THREE.ExtrudeGeometry(shapeOf(poly), { depth: top - bottom, bevelEnabled: false })
-  g.rotateX(-Math.PI / 2)
-  g.translate(0, bottom, 0)
-  g.deleteAttribute('uv')
-  return g
 }
 
 function merged(parts: THREE.BufferGeometry[], material: THREE.Material, userData: Record<string, unknown> = {}): THREE.Mesh[] {
@@ -131,19 +122,76 @@ export function buildEnvelope(floors: Floor[]): THREE.Object3D[] {
   return [space, ...segments(edges, lines.envelope)]
 }
 
+const SLAB = 0.45 // m, the light band at each floor line
+
+let designLook: ReturnType<typeof makeDesignLook> | null = null
+function makeDesignLook() {
+  const textured = (draw: Parameters<typeof facadeTexture>[0]) => new THREE.MeshLambertMaterial({ map: facadeTexture(draw) })
+  return {
+    // Office: a blue glass curtain wall with thin light frames.
+    office: textured((c) => {
+      c.fillStyle = '#dbe4ee'
+      c.fillRect(0, 0, 64, 64)
+      const glass = c.createLinearGradient(0, 0, 64, 64)
+      glass.addColorStop(0, '#6f9fd8')
+      glass.addColorStop(1, '#3a6aa8')
+      c.fillStyle = glass
+      c.fillRect(3, 4, 58, 56)
+    }),
+    // Condo: light walls, blue windows and a balcony rail under each window.
+    condo: textured((c) => {
+      c.fillStyle = '#eef3fa'
+      c.fillRect(0, 0, 64, 64)
+      c.fillStyle = '#4f86d1'
+      c.fillRect(12, 8, 40, 36)
+      c.fillStyle = '#7f97b3'
+      c.fillRect(8, 48, 48, 5)
+    }),
+    // Parking: open sides between columns.
+    parking: textured((c) => {
+      c.fillStyle = '#c3c8cf'
+      c.fillRect(0, 0, 64, 64)
+      c.fillStyle = '#5f6772'
+      c.fillRect(7, 14, 57, 32)
+    }),
+    slab: lambert(0xf3f5f8),
+    roof: lambert(0xa9c4e8), // light blue, so the design stands out from the beige roofs around it
+    equipment: lambert(0x9aa6b3),
+  }
+}
+
+function designMesh(parts: THREE.BufferGeometry[], material: THREE.Material, userData: Record<string, unknown>): THREE.Mesh[] {
+  return shaded(merged(parts, material, userData), true)
+}
+
+/** The selected design, in the same style as the surroundings but in its own colours. */
 export function buildDesign(floors: Floor[], use = 'Usable floor'): THREE.Object3D[] {
+  const look = (designLook ??= makeDesignLook())
+  const white = new THREE.Color(0xffffff)
   const uses: THREE.BufferGeometry[] = []
   const parking: THREE.BufferGeometry[] = []
-  const edges: number[] = []
-  for (const f of floors)
+  const slabs: THREE.BufferGeometry[] = []
+  const roofs: THREE.BufferGeometry[] = []
+  const equipment: THREE.BufferGeometry[] = []
+  floors.forEach((f, index) => {
     for (const poly of f.polys) {
-      // A small gap lets the user count the floors.
-      ;(f.parking ? parking : uses).push(prism(poly, f.bottom + 0.05, f.top - 0.3))
-      for (const ring of [poly.outer, ...poly.holes]) outline(edges, ring, f.top - 0.29)
+      ;(f.parking ? parking : uses).push(walls(poly, f.bottom, f.top - SLAB, white, 1))
+      slabs.push(walls(poly, f.top - SLAB, f.top, white, 1))
+      // A roof on every floor covers the terraces where the floor above steps back.
+      roofs.push(flatRoof(poly, f.top, white))
+      if (index !== floors.length - 1) continue
+      const at = centroid(poly.outer)
+      if (Math.abs(signedArea(poly.outer)) > 150 && pointInRing(at, poly.outer)) {
+        equipment.push(roofBox(at, f.top, white, 4, 1.8), roofBox({ x: at.x + 4.5, y: at.y + 1 }, f.top, white, 2.2, 1.2))
+      }
     }
+  })
+  const office = use.startsWith('Office')
   return [
-    ...shaded(merged(uses, materials.floor, { floors: floors.filter((f) => !f.parking), use }), true),
-    ...shaded(merged(parking, materials.parking, { floors: floors.filter((f) => f.parking), use: 'Parking floor (counts in floor area and height)' }), true),
-    ...segments(edges, lines.design),
+    ...designMesh(uses, office ? look.office : look.condo, { floors: floors.filter((f) => !f.parking), use }),
+    ...designMesh(parking, look.parking, { floors: floors.filter((f) => f.parking), use: 'Parking floor (counts in floor area and height)' }),
+    ...designMesh(slabs, look.slab, { tip: 'Floor slab of the design' }),
+    ...designMesh(roofs, look.roof, { tip: 'Roof or terrace of the design' }),
+    ...designMesh(equipment, look.equipment, { tip: 'Roof equipment (illustrative)' }),
   ]
 }

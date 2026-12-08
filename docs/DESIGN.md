@@ -92,7 +92,9 @@ A step shows a green tick when it is complete.
 
 **3D**
 - Surroundings in soft colours, with windows, roofs, road markings, trees and shadows.
-- Only the building outlines and the road lines come from the map data. The heights are mostly placeholders, not measured.
+- Only the building outlines and the road lines come from the map data.
+- Most buildings have no height in the map data. For these, the tool invents a height from the size of the building, like a model city. The hover text says which heights are invented.
+- The selected design uses the same style: walls with windows, a light slab at each floor, a roof with equipment. It keeps its own colours: blue glass for an office, blue windows for a condo, a dark open base for parking and a blue roof.
 - The road widths are assumed from the road type. The other details are illustrative, and the legend says so.
 - No tree comes near the plot.
 - The allowed space as a transparent volume with clear edges.
