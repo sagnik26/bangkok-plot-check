@@ -1,5 +1,6 @@
 /** A click on a merged mesh of surroundings must find the right building. */
 import { describe, expect, it } from 'vitest'
+import type * as THREE from 'three/webgpu'
 import { buildContext, ownerOf, type PartIndex } from '../src/features/scene/buildSurroundings'
 
 const square = (x: number, size: number) => [
@@ -36,7 +37,7 @@ describe('buildContext part index', () => {
       { height: 40, poly: { outer: square(100, 30), holes: [] } },
     ]
     const meshes = buildContext({ buildings, roads: [], plot: [] })
-    const walls = meshes.find((m) => (m.userData.parts as PartIndex | undefined)?.owners.length === 2)
+    const walls = (meshes as THREE.Mesh[]).find((m) => (m.userData.parts as PartIndex | undefined)?.owners.length === 2)
     expect(walls).toBeDefined()
     const parts = walls!.userData.parts as PartIndex
     const position = walls!.geometry.getAttribute('position')
