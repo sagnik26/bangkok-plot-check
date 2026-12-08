@@ -152,5 +152,5 @@ A real estate developer in Bangkok owns a plot. Before they pay an architect, th
 | 4 | How do we count condo units for parking? | Approved: one switch for units of 60 m² or larger. Count = area without parking ÷ 60. |
 | 5 | Does the office 10,000 m² condition use total floor area? | Approved: yes, with parking floors (stricter). |
 | 6 | Is station distance automatic or a user switch? | Approved: a switch with the default "no". Automatic only if time allows. |
-| 7 | Do the demo plots have the road access that we assume? | Not verified. Check in task 0.5. |
+| 7 | Do the demo plots have the road access that we assume? | The map data shows roads at the marked edges. Not checked on site. Widths are assumptions. |
 | 8 | Did later amendments change the 2001 Bangkok ordinance, for example for parking? | Not verified. If we cannot check, state the version that we use. |

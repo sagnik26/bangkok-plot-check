@@ -1,6 +1,6 @@
 # Tech choices and performance
 
-Status on 8 Dec 2026: we selected these from research. We have **not measured them yet**. The user approved the targets below on 8 Dec 2026.
+Status on 8 Dec 2026: built and measured (see Results). The user approved the targets below on 8 Dec 2026.
 
 ## Choices
 
@@ -8,10 +8,10 @@ Status on 8 Dec 2026: we selected these from research. We have **not measured th
 |---|---|---|---|
 | App | Vite, React, TypeScript, static | quick to build and deploy; types catch unit and shape mistakes; no server that can fail | Next.js: no server rendering is necessary |
 | 3D | plain three.js, `WebGPURenderer` | WebGPU where available, WebGL2 if not; small scene, direct control | react-three-fiber: not necessary; its WebGPU-first version is in beta |
-| Map and plot draw | MapLibre GL, Terra Draw, OpenFreeMap tiles, own canvas | free, no API key | 3D scene inside the map: we found no released WebGPU renderer for MapLibre on the web |
+| Map and plot draw | MapLibre GL, OpenFreeMap tiles, own draw and edit code | free, no API key; corners and road edges share one store | Terra Draw: a second copy of the plot to keep in step. 3D inside the map: we found no released WebGPU renderer for MapLibre |
 | Polygon maths | Clipper2 (`clipper2-ts`), exact version pinned | accepts concave shapes and floors that split | our own clip code: too risky. GPU compute: the shapes are small and accuracy is more important |
 | Heavy calculation | Web Worker | the page continues to respond | calculation on the main thread |
-| Surroundings | OpenStreetMap, saved for demo plots | real buildings and roads | live load only: Overpass returned errors during research |
+| Surroundings | vector tiles of the base map (OpenStreetMap), saved for demo plots | real buildings with heights and roads, from a fast CDN | Overpass: returned errors in research and during the build |
 | Tests, hosting | Vitest, Vercel | we can check the geometry; public link from the repo | |
 
 React controls the panels, inputs and checklists. One scene module receives the calculated result and draws it.
@@ -51,7 +51,7 @@ React panels          scene.update(result)
 
 **We do not use** entity-component systems, plugin registries or command history. They solve problems that this tool does not have.
 
-## Folder structure (proposed, not yet created)
+## Folder structure
 
 ```
 gm-assignment/
@@ -138,13 +138,29 @@ Thus the design below is more important than the API.
 - **Trap:** many renders in one loop make the WebGPU renderer look faster than it is. Time one render per frame.
 - **Record** the machine, browser, renderer and results in this file.
 
-## First test, before the build (30 minutes)
+## Results (8 Dec 2026)
 
-1. Draw a few thousand extruded buildings and a transparent allowed space.
-2. Run the test with WebGPU, the WebGL2 fallback and the older WebGL renderer.
-3. Keep WebGPU if it and the fallback meet the frame target, and it looks correct.
-4. If not, use the WebGL renderer and record why.
+Machine: the user's Mac (8 logical cores), Chrome 158, window 1440 × 671 at pixel ratio 2, production build on localhost.
 
-## Results
+| Measure | Target | WebGPU | WebGL2 fallback |
+|---|---|---|---|
+| Frame interval in orbit, median / 95th | ≤ 16.7 / 33 ms | 16.7 / 17.7 ms | 16.7 / 17.8 ms |
+| Render time, median | — | 1.1 ms | 0.9 ms |
+| Draw calls / triangles (demo A) | ≤ 50 / 500,000 | 14 / 6,503 | 14 / 6,503 |
+| Change of building type to new result | ≤ 1 s | 56 ms | not measured |
+| Geometry count after 50 changes | no increase | 13 → 13 | not measured |
 
-None yet.
+With 4× CPU slowdown (WebGPU): first result 0.7 s, 3D ready 1.1 s, orbit 16.6 / 17.9 ms, type change 80 ms, load of demo C 0.6 s.
+
+Calculation time in Node, same machine:
+
+| Plot | Time |
+|---|---|
+| demo A | 10–40 ms |
+| demo C | 0.3–0.4 s |
+| 440 × 440 m | 0.07–0.17 s |
+| 60 jagged corners | 0.5 s |
+
+- The 200 ms geometry target is **not met** for demo C and for plots with many corners. The page stays responsive because a worker does the work.
+- We kept WebGPU. Both paths meet the frame target. We did not test the older `WebGLRenderer`.
+- We did not test other browsers or a weaker graphics chip.

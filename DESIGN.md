@@ -1,6 +1,6 @@
 # Design: UI and UX
 
-Status on 8 Dec 2026: proposed. We have not built or tested it.
+Status on 8 Dec 2026: built. We tested it in Chrome at 1440 and 1100 px.
 
 [PRD.md](PRD.md) gives the user and the flows. [SPEC.md](SPEC.md) gives the behaviour and the rules.
 
@@ -8,15 +8,15 @@ Status on 8 Dec 2026: proposed. We have not built or tested it.
 
 We captured these public web pages on 8 Dec 2026. They are marketing pages, so we saw only parts of each product.
 
-The images are in `design-refs/`. They belong to their owners, so keep them out of the public repo.
+The screenshots belong to their owners, so they are not in the repo.
 
 | Reference | What we saw | We take | We do not take |
 |---|---|---|---|
-| [TestFit](https://www.testfit.io/) ([image](design-refs/1-testfit.jpeg)) | dark page; 3D massing with small number cards on top | one large key number in each card; colour by floor use | unit mix detail |
-| [Autodesk Forma](https://www.autodesk.com/products/forma-site-design/overview) ([image](design-refs/2-forma.jpeg)) | white surroundings; coloured design; small floating panel; view toolbar at the bottom; colour legend | all of these | analysis tools |
-| [Archistar](https://www.archistar.ai/) ([image](design-refs/3-archistar.jpeg)) | light map; plot with edge lengths; left panel with plot facts and tabs; draw tools at the bottom right | plot facts at the top of the panel; edge lengths on the map | many tabs; sign-up wall |
-| [Giraffe](https://www.giraffe.build/) ([image](design-refs/4-giraffe.jpeg)) | grey 3D surroundings; warm colours for the new building; lower floors in a different colour | grey surroundings; a different colour for parking floors | colour layers on the whole map |
-| [Pascal Editor](https://www.pascal.app/editor) ([image](design-refs/5-pascal.jpeg)) | dark editor; left panel; 3D/2D/Split switch; floating tool bar | the view switch and the floating tool bar | chat panel; dark theme |
+| [TestFit](https://www.testfit.io/) | dark page; 3D massing with small number cards on top | one large key number in each card; colour by floor use | unit mix detail |
+| [Autodesk Forma](https://www.autodesk.com/products/forma-site-design/overview) | white surroundings; coloured design; small floating panel; view toolbar at the bottom; colour legend | all of these | analysis tools |
+| [Archistar](https://www.archistar.ai/) | light map; plot with edge lengths; left panel with plot facts and tabs; draw tools at the bottom right | plot facts at the top of the panel; edge lengths on the map | many tabs; sign-up wall |
+| [Giraffe](https://www.giraffe.build/) | grey 3D surroundings; warm colours for the new building; lower floors in a different colour | grey surroundings; a different colour for parking floors | colour layers on the whole map |
+| [Pascal Editor](https://www.pascal.app/editor) | dark editor; left panel; 3D/2D/Split switch; floating tool bar | the view switch and the floating tool bar | chat panel; dark theme |
 
 ## Principles
 
@@ -76,7 +76,7 @@ A step that is not complete has a short instruction, for example "Click each edg
 - The allowed space as a transparent volume with clear edges.
 - The selected design inside it, floor by floor.
 - Parking floors in grey. Condo or office floors in colour.
-- Tool bar: reset view, allowed space on/off, surroundings on/off.
+- Buttons: reset view, allowed space on/off, surroundings on/off.
 - A legend for all colours.
 
 ## Results panel
@@ -87,10 +87,11 @@ Show the parts in this order:
 2. **Design cards.** Maximum area, More open space and Tower.
 3. **Key numbers** of the selected design: total floor area (large), usable area, floors, height, open space.
 4. **Checklist tab.** One row for each check: rule, required value, actual value, Pass or Fail, clause.
-5. **Rules tab.** All applicable rules with clauses, assumptions and items that are out of scope.
+5. **Floors tab.** Use, top and area of each floor, with the total.
+6. **Rules tab.** All applicable rules with clauses, assumptions and items that are out of scope.
 
 - A card of a failed design stays visible and shows the reason.
-- If time allows, a row under the pointer highlights its edge or height limit in 3D.
+- Not built: highlight in 3D from a checklist row, and a comparison table.
 
 ## States
 

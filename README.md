@@ -1,0 +1,97 @@
+# ย.9 Plot Feasibility
+
+What can you build on a plot in Bangkok zone ย.9? This browser tool gives an early answer for a condominium or an office.
+
+**It is not legal advice.**
+
+Live link: not deployed yet.
+
+## What it does
+
+1. Draw a plot of any shape on the map, or open a demo plot.
+2. Click each edge that faces a road, and enter the road width.
+3. Select condominium or office.
+
+The tool then shows:
+
+- the rules that apply, each with its clause
+- the allowed space in 3D, between the real buildings and roads
+- up to three designs: Maximum area, More open space and Tower
+- a pass/fail checklist and a floor table for each design
+- one sentence about what limits the plot
+
+All results update without a reload.
+
+## Run it
+
+You need Node 22.12 or newer.
+
+```bash
+npm install
+npm run dev       # development server
+npm test          # rules, geometry, designs, zone check
+npm run build
+```
+
+Add `?renderer=webgl2` to the address to force the WebGL2 fallback.
+
+## How the allowed space is calculated
+
+1. Convert the plot to local metres.
+2. For each floor, calculate one setback for each plot edge. A road edge uses the road setback and the height rule. Another edge uses 2 m, 3 m or 6 m.
+3. Remove a strip of that width along each edge (Clipper2).
+4. Remove parts that are narrower than 8 m.
+5. Stack the floors.
+
+A building of 23 m or more, or 10,000 m² or more, has different setbacks. The tool calculates both cases.
+
+## How the designs are made
+
+The tool tries many floor counts, parking floor counts and footprint sizes. It builds the best candidates and checks them. It keeps the best one that passes.
+
+`src/designs/check.ts` measures the finished floors with its own geometry. It does not trust the generator.
+
+## Code map
+
+| Folder | Contents |
+|---|---|
+| `src/rules` | every legal figure with its clause (`yor9.ts`) |
+| `src/geometry` | projection and floor shapes |
+| `src/designs` | design search, checklist, `solve()` |
+| `src/worker` | runs `solve()` off the main thread |
+| `src/site` | zone check and surroundings |
+| `src/map`, `src/scene`, `src/ui` | map, three.js view, panels |
+
+The first three folders do not import React or three.js.
+
+## Data
+
+- Zone shapes: BMA planning portal, 2013 plan.
+- Map, buildings and roads: OpenStreetMap data through OpenFreeMap tiles.
+- Demo plot outlines: OpenStreetMap. They are examples, not legal parcels. Their road widths are assumptions.
+
+## Assumptions that are not law
+
+- Floor heights: 3.0 m condo, 3.8 m office, 3.0 m parking.
+- 30 m² for each parking space, and the parking area counts in the number of spaces.
+- Narrowest buildable part: 8 m.
+- Smallest floor in a design: 150 m², or 400 m² in a tall building.
+- All walls have windows.
+- The road boundary is on the plot edge.
+- More open space has 60% of the largest footprint, or less. The tower has 35% of the plot, or less.
+
+## Known limits
+
+- We read only the relevant clauses. We did not check later amendments of the 2001 ordinance.
+- The generator and the checklist use the same rules file. A rule that we read incorrectly passes both.
+- The design search is not a proof of the maximum.
+- Parking uses full floors. There are no ramps, cores or unit layouts.
+- A design is one building. There is no podium with a tower.
+- The tool does not check the planting. It shows the required area.
+- Some tall designs on odd plots have more floors than a developer would build.
+- Most surrounding building heights are estimates in the map data.
+- Not covered: FAR bonus, water-body setbacks, corner splays, area height controls, environmental assessment, the corner height allowance, and roads 80 m or wider.
+
+## Documents
+
+[PRD.md](PRD.md) · [SPEC.md](SPEC.md) (rules and sources) · [TECH.md](TECH.md) (choices and measurements) · [DESIGN.md](DESIGN.md) · [PLAN.md](PLAN.md)

@@ -25,7 +25,7 @@ Both plots are inside ย.9 on the official 2013 land use layer of the city. The
 | Plot | Shape | Area | What it tests |
 |---|---|---|---|
 | A, ย.9-30, Charoen Rat soi (main) | irregular with a notch, tagged brownfield | about 3,900 m² | FAR allows about 27,300 m². A road under 10 m prevents 23 m+ and 10,000 m²+. |
-| C, ย.9-10, near Sutthisan Road | L-shape with a thin neck | about 2,900 m² | The 12 m frontage rule and setbacks on a narrow arm. Road access is not confirmed. |
+| C, ย.9-10, near Sutthisan Road | L-shape with a thin neck | about 2,900 m² | The 12 m frontage rule and setbacks on a narrow arm. The map data shows a road at the end of the arm. |
 
 OSM does not give road widths here. The user enters them.
 
@@ -77,12 +77,14 @@ A building of 23 m or more, or 10,000 m² or more, gets different setbacks for t
 
 - **Maximum area:** the most floor space that the rules allow.
 - **More open space:** a smaller footprint with more garden: 60% of the Maximum area footprint.
-- **Tower (extra):** 6 m setbacks on all sides. It needs a road of 10 m or more.
+- **Tower (extra):** 6 m setbacks on all sides, a height of 23 m or more and a footprint of 35% of the plot or less. It needs a road of 10 m or more.
   - If it fails, show it with the reason.
   - It does not count towards the two.
 - **Podium and tower:** only if time allows.
 
 If a plot is too small or thin for two passing designs, say so and name the rule that prevents them.
+
+A design uses a floor of 150 m² or more, and 400 m² or more in a tall building (assumption added in the build).
 
 For each design, the tool searches floor counts and footprints for the maximum floor area that passes every check. The tool calculates the checklist from the final geometry. It does not assume that the generator is correct.
 
@@ -111,10 +113,10 @@ Overpass returned error 502 many times during research.
 **Prevent**
 - Save the buildings and roads of both demo plots in the repo.
 - Calculate first. Add the surroundings when they arrive.
-- Test the vector tiles of the base map as the source (30 minutes). We did not check their coverage or heights in Bangkok.
+- Result of the test: the vector tiles of the base map have buildings with heights and roads. The tool uses them.
 
 **Fallback**
-- If the tiles are not suitable, use Overpass with a timeout, a retry and a browser cache.
+- Overpass is not used.
 - If the load fails, keep all results, say that the surroundings are not available and offer a retry.
 - If a building has no height, use a default and label it.
 
@@ -254,6 +256,10 @@ Thus a road narrower than 10 m keeps the building below 23 m **and** below 10,00
 - Building on a road (BMA cl. 53):
   - The frontage side is longer than 1/8 of the building perimeter.
   - That side is within 20 m of the road.
+- If a building does not meet cl. 53, it needs the front open space of cl. 52(6):
+  - 6 m deep, or 12 m for more than 3 floors
+  - along 1/6 of the building perimeter
+  - with a 6 m way to the road
 - Parking (BMA cl. 83–86):
   - Each condo unit of 60 m² or more needs 1 space.
   - An office needs 1 space per 60 m².
