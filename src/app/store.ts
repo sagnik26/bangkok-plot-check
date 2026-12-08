@@ -4,6 +4,8 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { DEFAULT_ASSUMPTIONS } from '../rules/yor9'
 import type { Assumptions, BuildingType, DesignId, LngLat, RoadEdge } from '../rules/types'
 import { DEMOS, type DemoId } from './demos'
+import { checkCorner, SUGGESTED, SUGGESTED_ROADS } from '../guide/area'
+import { STEPS } from '../guide/steps'
 
 export type View = 'split' | 'map' | '3d'
 
@@ -26,8 +28,16 @@ type State = {
   focus: { n: number; points: LngLat[] }
   /** Map centre, rounded to about 100 m. The 3D view shows this place when there is no plot. */
   mapCentre: LngLat
-  /** Step of the rules story, or null when it is closed. */
-  story: number | null
+  /** The rules modal is open. */
+  rulesOpen: boolean
+  /** Step of the guide, or null when it is closed. */
+  guide: number | null
+  /** Close the guide and remember it, so that it does not open by itself again. */
+  endGuide: () => void
+  /** Why the guide moved the last corner, if it did. */
+  drawWarning: string | null
+  /** Use the plot that the guide suggests. */
+  useSuggested: () => void
   /** Search of the map data for roads next to a new plot. */
   roadSearch: 'idle' | 'searching' | 'found' | 'none' | 'failed'
   findRoads: () => Promise<void>
@@ -44,7 +54,7 @@ type State = {
   removeCorner: (i: number) => void
   toggleRoad: (edge: number) => void
   setRoadWidth: (edge: number, width: number) => void
-  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'showEnvelope' | 'showSurroundings' | 'leftOpen' | 'rightOpen' | 'mapCentre' | 'story'>>) => void
+  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'showEnvelope' | 'showSurroundings' | 'leftOpen' | 'rightOpen' | 'mapCentre' | 'rulesOpen' | 'guide'>>) => void
   moveTo: (points: LngLat[]) => void
 }
 
@@ -75,40 +85,80 @@ function readSaved(raw: unknown): Partial<Saved> {
   }
 }
 
+export const GUIDE_KEY = 'bpc-guide-done'
+const INPUTS_KEY = 'yor9-inputs'
+
+function stored(key: string): boolean {
+  try {
+    return localStorage.getItem(key) !== null
+  } catch {
+    return true
+  }
+}
+/** The guide opens until the user finishes or skips it, also after a reload. */
+const SHOW_GUIDE = !stored(GUIDE_KEY)
+/** First visit: nothing saved yet. Start on an empty map. */
+const FIRST_VISIT = SHOW_GUIDE && !stored(INPUTS_KEY)
+
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
-  plot: first.ring,
-  roads: first.roads,
+  // The first visit opens on an empty map with the guide. Later visits open on the saved plot or the example.
+  plot: FIRST_VISIT ? null : first.ring,
+  roads: FIRST_VISIT ? [] : first.roads,
   type: 'condo',
   bigUnits: false,
   station: false,
   assumptions: DEFAULT_ASSUMPTIONS,
-  demo: 'a',
+  demo: FIRST_VISIT ? null : 'a',
   drawing: null,
   design: 'max',
-  view: 'split',
+  view: FIRST_VISIT ? 'map' : 'split',
   showEnvelope: true,
   showSurroundings: true,
   leftOpen: true,
   rightOpen: true,
   focus: { n: 1, points: first.ring },
   mapCentre: first.ring[0],
-  story: null,
+  rulesOpen: false,
   roadSearch: 'idle',
+  guide: SHOW_GUIDE ? 0 : null,
+  drawWarning: null,
+  useSuggested: () =>
+    set((s) => ({
+      plot: SUGGESTED, roads: SUGGESTED_ROADS, demo: null, drawing: null, drawWarning: null, design: 'max', roadSearch: 'idle',
+      view: s.view === 'map' ? 'split' : s.view, focus: { n: s.focus.n + 1, points: SUGGESTED },
+    })),
+  endGuide: () => {
+    try {
+      localStorage.setItem(GUIDE_KEY, '1')
+    } catch {
+      // Private mode: the guide can open again next time.
+    }
+    set({ guide: null })
+  },
 
   loadDemo: (id) => {
     const d = DEMOS.find((x) => x.id === id)!
     set({ roadSearch: 'idle', plot: d.ring, roads: d.roads, demo: id, drawing: null, design: 'max', focus: { n: get().focus.n + 1, points: d.ring } })
   },
   // Drawing needs the map. Split keeps the 3D view visible too.
-  startDrawing: () => set((s) => ({ drawing: [], story: null, view: s.view === '3d' ? 'split' : s.view })),
-  addPoint: (p) => set((s) => (s.drawing ? { drawing: [...s.drawing, p] } : {})),
+  startDrawing: () => set((s) => ({ drawing: [], drawWarning: null, rulesOpen: false, view: s.view === '3d' ? 'split' : s.view })),
+  addPoint: (p) =>
+    set((s) => {
+      if (!s.drawing) return {}
+      // In the guide, each corner must stay near the suggested plot.
+      if (s.guide !== null && STEPS[s.guide]?.id === 'corners') {
+        const c = checkCorner(s.drawing, p)
+        return { drawing: [...s.drawing, c.point], drawWarning: c.warning }
+      }
+      return { drawing: [...s.drawing, p] }
+    }),
   undoPoint: () => set((s) => (s.drawing ? { drawing: s.drawing.slice(0, -1) } : {})),
   finishDrawing: () => {
     const s = get()
     if (!s.drawing || s.drawing.length < 3) return
-    set({ plot: s.drawing, roads: [], demo: null, drawing: null, design: 'max', view: s.view === 'map' ? 'split' : s.view, focus: { n: s.focus.n + 1, points: s.drawing } })
+    set({ plot: s.drawing, roads: [], demo: null, drawing: null, drawWarning: null, design: 'max', view: s.view === 'map' ? 'split' : s.view, focus: { n: s.focus.n + 1, points: s.drawing } })
     void get().findRoads()
   },
   findRoads: async () => {
@@ -131,8 +181,8 @@ export const useStore = create<State>()(
       if (get().plot === plot) set({ roadSearch: 'failed' })
     }
   },
-  cancelDrawing: () => set({ drawing: null }),
-  clear: () => set({ plot: null, story: null, roads: [], demo: null, drawing: null, roadSearch: 'idle' }),
+  cancelDrawing: () => set({ drawing: null, drawWarning: null }),
+  clear: () => set({ plot: null, roads: [], demo: null, drawing: null, roadSearch: 'idle' }),
   moveCorner: (i, p) => set((s) => (s.plot ? { plot: s.plot.map((q, k) => (k === i ? p : q)), demo: null } : {})),
   insertCorner: (edge, p) =>
     set((s) => {
@@ -167,7 +217,7 @@ export const useStore = create<State>()(
   moveTo: (points) => set((s) => ({ focus: { n: s.focus.n + 1, points } })),
     }),
     {
-      name: 'yor9-inputs',
+      name: INPUTS_KEY,
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => Object.fromEntries(SAVED.map((k) => [k, s[k]])) as Saved,

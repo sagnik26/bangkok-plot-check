@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense } from 'react'
 import { InputsPanel } from '../ui/InputsPanel'
 import { ResultsPanel } from '../ui/ResultsPanel'
-import { TOUR_KEY } from '../ui/Storyboard'
+import { RulesModal } from '../ui/RulesModal'
+import { Guide } from '../guide/Guide'
 import { APP_NAME } from './brand'
 import { useStore, type View } from './store'
 
@@ -16,41 +17,35 @@ const VIEWS: { id: View; label: string }[] = [
 ]
 
 export function App() {
-  const { view, loadDemo, set, leftOpen, rightOpen, story, plot, roads } = useStore()
-
-  const startTour = () => {
-    if (!plot || !roads.length) loadDemo('a')
-    set({ story: 0, view: '3d', leftOpen: false, rightOpen: false })
-  }
-
-  // The walkthrough opens by itself on the first visit only.
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(TOUR_KEY)) return
-      localStorage.setItem(TOUR_KEY, '1')
-    } catch {
-      return
-    }
-    set({ story: 0, view: '3d', leftOpen: false, rightOpen: false })
-  }, [set])
+  const { view, set, leftOpen, rightOpen, guide, rulesOpen } = useStore()
   return (
     <div className="app">
       <header>
-        <h1>{APP_NAME}</h1>
+        <div className="header-left">
+          <h1>{APP_NAME}</h1>
+          <span className="zone-tag" title="The tool checks plots in zone ย.9 of the 2013 Bangkok city plan only">(Zone ย.9)</span>
+          <button className="rules-btn" aria-pressed={rulesOpen} aria-haspopup="dialog" onClick={() => set({ rulesOpen: true })} data-tour="rules" title="The zone ย.9 rules, with the values for your plot and their sources">
+            <span aria-hidden>§</span>Rules
+          </button>
+        </div>
         <div className="view-switch" role="group" aria-label="View">
           {VIEWS.map((v) => (
             <button key={v.id} aria-pressed={view === v.id} onClick={() => set({ view: v.id })}>{v.label}</button>
           ))}
         </div>
-        <button className="tour-btn" onClick={startTour} aria-pressed={story !== null}>▶ Tour</button>
+        <button className="help-btn" aria-pressed={guide !== null} onClick={() => set({ guide: 0, rulesOpen: false })} title="A step-by-step tour: draw a plot and read the result">
+          <span aria-hidden>▶</span>Tour
+        </button>
       </header>
-      <main className={`${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'} ${story !== null ? 'story-open' : ''}`}>
+      <main className={`${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'}`}>
         <section className={`views view-${view}`}>
           <Suspense fallback={<div className="map loading">Loading the map…</div>}><PlotMap /></Suspense>
           <Suspense fallback={<div className="scene loading">Loading 3D…</div>}><Scene3D /></Suspense>
         </section>
         <InputsPanel />
         <ResultsPanel />
+        <RulesModal />
+        <Guide />
       </main>
     </div>
   )

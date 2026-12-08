@@ -9,7 +9,6 @@ import { loadSurroundings, type Surroundings } from '../site/surroundings'
 import type { ContextData } from './buildMeshes'
 import { createScene, type PlotScene } from './createScene'
 import { PlotGuide } from '../ui/PlotGuide'
-import { Storyboard, useStory } from '../ui/Storyboard'
 
 const ROAD_WIDTH: Record<string, number> = { motorway: 20, trunk: 18, primary: 16, secondary: 13, tertiary: 10, minor: 6, service: 3.5, track: 3 }
 
@@ -42,13 +41,9 @@ export function Scene3D() {
   const [attempt, setAttempt] = useState(0)
 
   const { ring, roads, result, frame, busy, zone } = useSolved()
-  const { design, showEnvelope, showSurroundings, demo, plot, set, type, view, leftOpen, rightOpen, mapCentre, drawing, startDrawing, story } = useStore()
-  const scenes = useStory()
-  const layers = story !== null && scenes ? scenes[Math.min(story, scenes.length - 1)].layers : null
+  const { design, showEnvelope, showSurroundings, demo, plot, set, type, view, leftOpen, rightOpen, mapCentre, drawing, startDrawing, guide } = useStore()
   const [hover, setHover] = useState<{ text: string; x: number; y: number } | null>(null)
   const side = covered(view, leftOpen, rightOpen, '3d')
-  /** Height that the walkthrough card covers at the bottom of the 3D view. */
-  const storyHeight = story !== null ? 330 : 0
 
   const solved = result?.ok ? result : null
   const selected = solved?.designs.find((d) => d.id === design) ?? null
@@ -116,8 +111,8 @@ export function Scene3D() {
   }, [ready, envelope, selected, type])
 
   useEffect(() => {
-    if (ready) sceneRef.current?.setInset(side.left, side.right, storyHeight)
-  }, [ready, side.left, side.right, storyHeight])
+    if (ready) sceneRef.current?.setInset(side.left, side.right)
+  }, [ready, side.left, side.right])
 
   useEffect(() => {
     if (!ready) return
@@ -127,8 +122,8 @@ export function Scene3D() {
   }, [ready, context, frame, ring, plot, mapCentre])
 
   useEffect(() => {
-    if (ready) sceneRef.current?.setVisible(layers ? layers.envelope : showEnvelope, showSurroundings, layers ? layers.design : true)
-  }, [ready, showEnvelope, showSurroundings, layers?.envelope, layers?.design])
+    if (ready) sceneRef.current?.setVisible(showEnvelope, showSurroundings)
+  }, [ready, showEnvelope, showSurroundings])
 
   // Frame the camera when the plot changes place, and when the first design arrives.
   const hasDesign = Boolean(selected?.floors.length)
@@ -139,12 +134,12 @@ export function Scene3D() {
   const visible = { left: side.left + 12, right: side.right + 12 }
   const designFails = Boolean(solved && selected && !selected.passes && solved.designs.some((d) => d.passes))
   return (
-    <div className="scene">
+    <div className="scene" data-tour="scene">
       <div ref={host} className="scene-canvas" aria-label="3D view of the plot, the allowed space and the design" />
       {hover && (
         <div className="hover-tip" style={{ left: hover.x + 14, top: hover.y + 14 }}>{hover.text}</div>
       )}
-      {!plot && !drawing && !broken && (
+      {!plot && !drawing && !broken && guide === null && (
         <div className="scene-empty" style={{ left: `calc(50% + ${(side.left - side.right) / 2}px)` }}>
           <div className="guide">
             <strong>No plot yet</strong>
@@ -153,12 +148,7 @@ export function Scene3D() {
           </div>
         </div>
       )}
-      {layers && (
-        <div className="story-wrap">
-          <Storyboard />
-        </div>
-      )}
-      {plot && !layers && !broken && !selected?.floors.length && (
+      {plot && guide === null && !broken && !selected?.floors.length && (
         <div className="scene-empty" style={{ left: `calc(50% + ${(side.left - side.right) / 2}px)` }}>
           {designFails ? (
             <div className="guide">

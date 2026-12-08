@@ -27,7 +27,7 @@ export function ResultsPanel() {
   const toggle = () => set({ rightOpen: !rightOpen })
 
   const message = (title: string, text: string, action?: React.ReactNode) => (
-    <Panel side="right" title="What you can build" open={rightOpen} onToggle={toggle}>
+    <Panel tour="results" side="right" title="What you can build" open={rightOpen} onToggle={toggle}>
       <div className="message" role="status">
         <h3>{title}</h3>
         <p>{text}</p>
@@ -36,7 +36,7 @@ export function ResultsPanel() {
     </Panel>
   )
 
-  if (!plot) return message('No plot yet', 'Draw a plot on the map, or click Tour at the top to see an example.')
+  if (!plot) return message('No plot yet', 'Draw a plot on the map. "Tour" at the top right shows the steps.')
   if (zone?.status === 'outside')
     return message('Outside zone ย.9', 'This tool covers the brown ย.9 areas only.',
       <button className="primary" onClick={() => moveTo([zone.nearest, zone.nearest])}>Go to the nearest ย.9 area</button>)
@@ -50,7 +50,7 @@ export function ResultsPanel() {
   const failed = decided.filter((c) => c.pass === false)
 
   return (
-    <Panel side="right" title="What you can build" open={rightOpen} onToggle={toggle}>
+    <Panel tour="results" side="right" title="What you can build" open={rightOpen} onToggle={toggle}>
       <div className={busy ? 'stale' : ''}>
         <p className="limit"><strong>Main limit:</strong> {result.limit}</p>
         {zone?.status === 'inside' && /ย\.9-4$/.test(zone.name) && (
@@ -78,7 +78,7 @@ export function ResultsPanel() {
         )}
 
         {selected.checks.length > 0 && (
-          <details>
+          <details data-tour="checklist">
             <summary>Checklist</summary>
             <ul className="checks">
               {selected.checks.map((c) => (
