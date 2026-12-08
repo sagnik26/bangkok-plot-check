@@ -41,6 +41,13 @@ type State = {
   /** Search of the map data for roads next to a new plot. */
   roadSearch: 'idle' | 'searching' | 'found' | 'none' | 'failed'
   findRoads: () => Promise<void>
+  /** Replace the plot with a fixed outline. Undo restores the plot and roads from before. */
+  fixPlot: (plot: LngLat[], why: string) => void
+  /** Mark an edge as a road that the tool assumed. Undo removes it. */
+  fixRoad: (edge: number, why: string) => void
+  /** The last automatic fix, until the user undoes it or changes the plot. */
+  lastFix: { why: string; plot: LngLat[]; roads: RoadEdge[] } | null
+  undoFix: () => void
 
   loadDemo: (id: DemoId) => void
   startDrawing: () => void
@@ -122,6 +129,7 @@ export const useStore = create<State>()(
   mapCentre: first.ring[0],
   rulesOpen: false,
   roadSearch: 'idle',
+  lastFix: null,
   guide: SHOW_GUIDE ? 0 : null,
   drawWarning: null,
   applySuggested: () =>
@@ -140,7 +148,7 @@ export const useStore = create<State>()(
 
   loadDemo: (id) => {
     const d = DEMOS.find((x) => x.id === id)!
-    set({ roadSearch: 'idle', plot: d.ring, roads: d.roads, demo: id, drawing: null, design: 'max', focus: { n: get().focus.n + 1, points: d.ring } })
+    set({ roadSearch: 'idle', lastFix: null, plot: d.ring, roads: d.roads, demo: id, drawing: null, design: 'max', focus: { n: get().focus.n + 1, points: d.ring } })
   },
   // Drawing needs the map. Split keeps the 3D view visible too.
   startDrawing: () => set((s) => ({ drawing: [], drawWarning: null, rulesOpen: false, view: s.view === '3d' ? 'split' : s.view })),
@@ -158,7 +166,7 @@ export const useStore = create<State>()(
   finishDrawing: () => {
     const s = get()
     if (!s.drawing || s.drawing.length < 3) return
-    set({ plot: s.drawing, roads: [], demo: null, drawing: null, drawWarning: null, design: 'max', view: s.view === 'map' ? 'split' : s.view, focus: { n: s.focus.n + 1, points: s.drawing } })
+    set({ plot: s.drawing, roads: [], demo: null, drawing: null, lastFix: null, drawWarning: null, design: 'max', view: s.view === 'map' ? 'split' : s.view, focus: { n: s.focus.n + 1, points: s.drawing } })
     void get().findRoads()
   },
   findRoads: async () => {
@@ -181,9 +189,25 @@ export const useStore = create<State>()(
       if (get().plot === plot) set({ roadSearch: 'failed' })
     }
   },
+  fixPlot: (plot, why) => {
+    const s = get()
+    if (!s.plot) return
+    // The edges change, so the road marks of the old outline do not apply. Look for roads again.
+    set({ plot, roads: [], demo: null, design: 'max', lastFix: { why, plot: s.plot, roads: s.roads }, focus: { n: s.focus.n + 1, points: plot } })
+    void get().findRoads()
+  },
+  fixRoad: (edge, why) =>
+    set((s) => ({
+      lastFix: s.plot ? { why, plot: s.plot, roads: s.roads } : null,
+      roads: [...s.roads.filter((r) => r.edge !== edge), { edge, width: DEFAULT_ROAD, guess: 'the longest edge, assumed by the auto-fix' }].sort((a, b) => a.edge - b.edge),
+    })),
+  undoFix: () => {
+    const fix = get().lastFix
+    if (fix) set((s) => ({ plot: fix.plot, roads: fix.roads, demo: null, roadSearch: 'idle', lastFix: null, focus: { n: s.focus.n + 1, points: fix.plot } }))
+  },
   cancelDrawing: () => set({ drawing: null, drawWarning: null }),
-  clear: () => set({ plot: null, roads: [], demo: null, drawing: null, roadSearch: 'idle' }),
-  moveCorner: (i, p) => set((s) => (s.plot ? { plot: s.plot.map((q, k) => (k === i ? p : q)), demo: null } : {})),
+  clear: () => set({ plot: null, roads: [], demo: null, drawing: null, roadSearch: 'idle', lastFix: null }),
+  moveCorner: (i, p) => set((s) => (s.plot ? { plot: s.plot.map((q, k) => (k === i ? p : q)), demo: null, lastFix: null } : {})),
   insertCorner: (edge, p) =>
     set((s) => {
       if (!s.plot) return {}

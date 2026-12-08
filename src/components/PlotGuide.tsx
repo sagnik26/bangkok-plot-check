@@ -1,13 +1,16 @@
 /** Tells the user what is missing before a building can show, and why. */
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSolved } from '../state/solver'
 import { useStore } from '../state/store'
 import { makeFrame, toLocal } from '../geometry/project'
 import { outlineProblem, ringArea } from '../geometry/measure'
 import { zoneCheck } from '../site/zones'
+import { longestEdge, moveIntoZone, trimToZone, untangle } from '../site/autofix'
 import { area } from './format'
 
 type Step = { label: string; state: 'ok' | 'bad' | 'todo'; help?: string }
+/** An automatic fix. It runs only on a click, because some fixes take a moment to calculate. */
+type Fix = { label: string; hint: string; run: () => string | null }
 
 const SMALL_PLOT = 600
 
@@ -17,9 +20,22 @@ export function useGuide() {
   if (!s.plot || !ring) return null
   const steps: Step[] = []
   let action: { label: string; run: () => void } | null = null
+  let fix: Fix | null = null
+  const plot = s.plot
 
   const shape = outlineProblem(ring)
   steps.push(shape ? { label: 'A valid outline', state: 'bad', help: `${shape} Click "Draw again".` } : { label: 'A valid outline', state: 'ok' })
+  if (shape)
+    fix = {
+      label: 'Auto-fix the outline',
+      hint: 'Puts the corners in order around the plot, so that no lines cross.',
+      run: () => {
+        const fixed = untangle(plot)
+        if (!fixed) return 'The tool cannot fix this outline. Click "Draw again".'
+        s.fixPlot(fixed, 'The corners are now in order, so no lines cross.')
+        return null
+      },
+    }
 
   const inside = zone?.status === 'inside'
   if (!shape) {
@@ -27,12 +43,43 @@ export function useGuide() {
       steps.push({ label: 'Inside a brown ย.9 area', state: 'bad', help: 'The plot is outside zone ย.9. The tool has rules only for the brown areas on the map.' })
       const target = zone.nearest
       action = { label: 'Go to the nearest ย.9 area', run: () => s.moveTo([target, target]) }
+      fix = {
+        label: 'Auto-fix: move the plot into ย.9',
+        hint: 'Moves the same shape to the nearest place inside a brown area.',
+        run: () => {
+          const moved = moveIntoZone(plot, target)
+          if (!moved) return 'The tool found no place for this shape in ย.9. Draw a plot inside a brown area.'
+          s.fixPlot(moved, 'The plot moved into the nearest ย.9 area. Its shape did not change.')
+          return null
+        },
+      }
     } else if (zone?.status === 'partial')
+    {
       steps.push({ label: 'Inside a brown ย.9 area', state: 'bad', help: 'Part of the plot is outside the brown area. Drag the corners inside it.' })
+      fix = {
+        label: 'Auto-fix: keep the part inside ย.9',
+        hint: 'Cuts the plot at the zone edge and keeps the largest part inside.',
+        run: () => {
+          const part = trimToZone(plot)
+          if (!part) return 'The part inside ย.9 is too small to use. Drag the corners inside the brown area.'
+          s.fixPlot(part, 'The plot now ends at the ย.9 edge.')
+          return null
+        },
+      }
+    }
     else steps.push({ label: 'Inside a brown ย.9 area', state: inside ? 'ok' : 'todo' })
   }
 
   if (!shape && inside) {
+    if (!s.roads.length && s.roadSearch !== 'searching')
+      fix = {
+        label: 'Auto-fix: use the longest edge as a road',
+        hint: 'Marks the longest edge as an 8 m road. Check the edge and the width.',
+        run: () => {
+          s.fixRoad(longestEdge(plot), 'The longest edge is now an assumed 8 m road. Check it.')
+          return null
+        },
+      }
     steps.push(s.roads.length
       ? { label: 'A road edge is marked', state: 'ok' }
       : {
@@ -62,15 +109,22 @@ export function useGuide() {
   }
 
   const ready = steps.every((x) => x.state === 'ok') && steps.length >= 4
-  return { steps, action, ready }
+  return { steps, action, fix, ready }
 }
 
 export function PlotGuide({ compact = false }: { compact?: boolean }) {
   const guide = useGuide()
-  if (!guide || guide.ready) return null
+  const lastFix = useStore((x) => x.lastFix)
+  const undoFix = useStore((x) => x.undoFix)
+  const [failed, setFailed] = useState<string | null>(null)
+  const fixLabel = guide?.fix?.label
+  useEffect(() => setFailed(null), [fixLabel])
+
+  if (!guide) return null
+  if (guide.ready) return lastFix ? <FixNote why={lastFix.why} undo={undoFix} /> : null
   const problem = guide.steps.find((x) => x.state !== 'ok')
   return (
-    <div className={`guide ${problem?.state === 'bad' ? 'warn' : ''}`} role="status">
+    <div className={`guide guide-pop ${problem?.state === 'bad' ? 'warn' : ''}`} role="status">
       <strong>{problem?.state === 'bad' ? '⚠ No building yet' : 'One more step'}</strong>
       {!compact && (
         <ul>
@@ -83,7 +137,36 @@ export function PlotGuide({ compact = false }: { compact?: boolean }) {
         </ul>
       )}
       {problem?.help && <p>{problem.help}</p>}
-      {guide.action && <button className="primary" onClick={guide.action.run}>{guide.action.label}</button>}
+      {failed && <p className="guide-failed">{failed}</p>}
+      {(guide.fix || guide.action) && (
+        <div className="guide-actions">
+          {guide.fix && !failed && (
+            <button className="primary" title={guide.fix.hint} onClick={() => setFailed(guide.fix!.run())}>
+              <span aria-hidden>✦</span> {guide.fix.label}
+            </button>
+          )}
+          {guide.action && <button className={guide.fix && !failed ? '' : 'primary'} onClick={guide.action.run}>{guide.action.label}</button>}
+        </div>
+      )}
+      {lastFix && <button className="link guide-undo" onClick={undoFix}>Undo the last auto-fix</button>}
+    </div>
+  )
+}
+
+/** After an auto-fix: say what changed, with Undo. It closes by itself after a few seconds. */
+function FixNote({ why, undo }: { why: string; undo: () => void }) {
+  const [open, setOpen] = useState(true)
+  useEffect(() => {
+    setOpen(true)
+    const t = setTimeout(() => setOpen(false), 8000)
+    return () => clearTimeout(t)
+  }, [why])
+  if (!open) return null
+  return (
+    <div className="guide guide-pop fix-note" role="status">
+      <span>✓ {why}</span>
+      <button className="link" onClick={undo}>Undo</button>
+      <button className="link" aria-label="Close" onClick={() => setOpen(false)}>✕</button>
     </div>
   )
 }
