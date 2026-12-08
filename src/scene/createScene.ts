@@ -52,11 +52,12 @@ export async function createScene(host: HTMLElement) {
 
   let size = 60
   let height = 20
-  let inset = { left: 0, right: 0 }
+  let inset = { left: 0, right: 0, bottom: 0 }
   const resetView = () => {
     // Pull back when panels cover part of the view.
     const w = host.clientWidth || 1
-    const visible = Math.max(0.3, (w - Math.abs(inset.right - inset.left)) / w)
+    const h = host.clientHeight || 1
+    const visible = Math.max(0.3, Math.min((w - Math.abs(inset.right - inset.left)) / w, (h - inset.bottom) / h))
     const span = Math.max(size * 1.5, height * 1.9, 80) / Math.min(1, visible * 1.4)
     controls.target.set(0, Math.min(height * 0.35, 60), 0)
     camera.position.set(span * 0.85, span * 0.85, span * 1.15)
@@ -71,8 +72,11 @@ export async function createScene(host: HTMLElement) {
     renderer.setSize(w, h)
     const shift = Math.min(inset.right - inset.left, w * 0.6)
     const full = w + Math.abs(shift)
-    camera.aspect = full / h
-    camera.setViewOffset(full, h, shift > 0 ? shift : 0, 0, w, h)
+    // A card at the bottom: draw a taller frame and show its lower part, so the picture moves up.
+    const up = Math.min(inset.bottom, h * 0.6)
+    const fullH = h + up
+    camera.aspect = full / fullH
+    camera.setViewOffset(full, fullH, shift > 0 ? shift : 0, up, w, h)
     camera.updateProjectionMatrix()
     renderer.render(scene, camera)
   }
@@ -136,9 +140,9 @@ export async function createScene(host: HTMLElement) {
       render()
     },
     resetView,
-    setInset(left: number, right: number) {
-      if (left === inset.left && right === inset.right) return
-      inset = { left, right }
+    setInset(left: number, right: number, bottom = 0) {
+      if (left === inset.left && right === inset.right && bottom === inset.bottom) return
+      inset = { left, right, bottom }
       fitCamera()
       resetView()
     },

@@ -20,7 +20,7 @@ export function App() {
 
   const startTour = () => {
     if (!plot || !roads.length) loadDemo('a')
-    set({ story: 0, view: '3d', leftOpen: false })
+    set({ story: 0, view: '3d', leftOpen: false, rightOpen: false })
   }
 
   // The walkthrough opens by itself on the first visit only.
@@ -31,7 +31,7 @@ export function App() {
     } catch {
       return
     }
-    set({ story: 0, view: '3d', leftOpen: false })
+    set({ story: 0, view: '3d', leftOpen: false, rightOpen: false })
   }, [set])
   return (
     <div className="app">

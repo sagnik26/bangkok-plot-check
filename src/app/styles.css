@@ -159,7 +159,7 @@ small.pass { color: var(--pass); } small.fail { color: var(--fail); }
 .guess-note { font-size: 12px; color: var(--road); background: #fdf6ec; border-radius: 6px; padding: 4px 8px; margin-top: 4px; }
 .warn-text { color: var(--road); }
 button.small-btn { font-size: 12.5px; padding: 2px 6px; margin-top: 4px; color: var(--accent); }
-.story-wrap { position: absolute; z-index: 6; top: 12px; left: 12px; width: 384px; max-height: calc(100% - 24px); overflow-y: auto; }
+.story-wrap { position: absolute; z-index: 8; left: 50%; bottom: 56px; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); max-height: calc(100% - 80px); overflow-y: auto; border-radius: 12px; }
 .story { width: 100%; background: #fff; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 8px 28px #0f172a33; padding: 12px 16px 12px; font-size: 13.5px; }
 .story-head { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
 .story h3 { font-size: 16px; margin: 2px 0 8px; }
@@ -170,7 +170,7 @@ button.small-btn { font-size: 12.5px; padding: 2px 6px; margin-top: 4px; color: 
 .dots { display: flex; gap: 6px; }
 .dots button { width: 8px; height: 8px; padding: 0; border-radius: 50%; border: 0; background: #d1d5db; }
 .dots button.on { background: var(--accent); }
-.story-open .panel-tab.left, .story-open .panel.left { display: none; }
+.story-open .panel-tab, .story-open .panel { display: none; }
 button.story-action { display: block; width: 100%; margin: 4px 0 8px; padding: 7px; font-weight: 600; color: #92400e; background: #fdf6ec; border-color: #f3d3a8; }
 .tour-btn { font-size: 13px; padding: 3px 10px; color: var(--accent); }
 .tour-btn { margin-left: auto; }

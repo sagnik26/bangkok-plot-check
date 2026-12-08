@@ -29,7 +29,7 @@ let tried: { edge: number; width: number } | null = null
 /** Close the walkthrough and give the screen back to the map. */
 export function closeStory(then?: () => void) {
   tried = null
-  useStore.getState().set({ story: null, view: 'split', leftOpen: true })
+  useStore.getState().set({ story: null, view: 'split', leftOpen: true, rightOpen: true })
   then?.()
 }
 

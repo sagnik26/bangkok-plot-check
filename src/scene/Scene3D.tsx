@@ -46,9 +46,9 @@ export function Scene3D() {
   const scenes = useStory()
   const layers = story !== null && scenes ? scenes[Math.min(story, scenes.length - 1)].layers : null
   const [hover, setHover] = useState<{ text: string; x: number; y: number } | null>(null)
-  const base = covered(view, leftOpen, rightOpen, '3d')
-  const STORY_WIDTH = 384
-  const side = story !== null ? { left: Math.max(base.left, STORY_WIDTH + 24), right: base.right } : base
+  const side = covered(view, leftOpen, rightOpen, '3d')
+  /** Height that the walkthrough card covers at the bottom of the 3D view. */
+  const storyHeight = story !== null ? 330 : 0
 
   const solved = result?.ok ? result : null
   const selected = solved?.designs.find((d) => d.id === design) ?? null
@@ -116,8 +116,8 @@ export function Scene3D() {
   }, [ready, envelope, selected, type])
 
   useEffect(() => {
-    if (ready) sceneRef.current?.setInset(side.left, side.right)
-  }, [ready, side.left, side.right])
+    if (ready) sceneRef.current?.setInset(side.left, side.right, storyHeight)
+  }, [ready, side.left, side.right, storyHeight])
 
   useEffect(() => {
     if (!ready) return
