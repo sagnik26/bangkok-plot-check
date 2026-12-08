@@ -165,7 +165,7 @@ export const STEPS: Step[] = [
     target: 'rules',
     title: 'All rules in one place',
     body: () =>
-      'Rules at the top left explains each rule of zone ย.9, with the value for your plot, the reason and the source.',
+      'Rules at the top left lists each rule of zone ย.9 with its source.',
     kind: 'look',
   },
   {
