@@ -75,3 +75,4 @@ The command runs `tests/layers.test.ts` only: the layer rule and the cycle check
 | Import rules and cycles | `npm run check:layers` |
 | Tests | `npm test` |
 | Build | `npx vite build` |
+| Commit messages (pull requests only) | fails when a commit names Claude as a co-author |

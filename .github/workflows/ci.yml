@@ -29,3 +29,23 @@ jobs:
         run: npm test
       - name: Build
         run: npx vite build
+
+  commit-messages:
+    # Commits in a pull request must not name Claude as a co-author.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: No Claude co-author lines
+        run: |
+          base="origin/${{ github.base_ref }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          found=$(git log --format='%h %s%n%b' "$base..$head" | grep -iE '^co-authored-by:.*(claude|anthropic)' || true)
+          if [ -n "$found" ]; then
+            echo "These commits name Claude as a co-author. Remove the line from the commit message:"
+            git log --format='%h %s' "$base..$head" --grep='co-authored-by:.*\(claude\|anthropic\)' -i
+            exit 1
+          fi
+          echo "No Claude co-author lines."
