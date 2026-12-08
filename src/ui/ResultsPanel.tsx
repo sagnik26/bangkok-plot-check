@@ -36,7 +36,7 @@ export function ResultsPanel() {
     </Panel>
   )
 
-  if (!plot) return message('No plot yet', 'Draw a plot, or open an example at the top.')
+  if (!plot) return message('No plot yet', 'Draw a plot on the map, or click Tour at the top to see an example.')
   if (zone?.status === 'outside')
     return message('Outside zone ย.9', 'This tool covers the brown ย.9 areas only.',
       <button className="primary" onClick={() => moveTo([zone.nearest, zone.nearest])}>Go to the nearest ย.9 area</button>)
@@ -73,7 +73,7 @@ export function ResultsPanel() {
               {failed.length ? `✕ ${failed.length} of ${decided.length} checks fail` : `✓ Passes all ${decided.length} checks`}
             </p>
             <button className="story-btn" onClick={() => set({ story: 0, view: '3d', leftOpen: false })}>
-              ▶ How the rules shape this building
+              ▶ Walk through the rules for this plot
             </button>
           </>
         ) : (

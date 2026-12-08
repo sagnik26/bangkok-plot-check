@@ -302,7 +302,7 @@ We read the clauses again in the Thai text of the copies below.
 | Condo parking 1 per unit for units of 60 m² or more; office 1 per 60 m²; large building 1 per 120 m², the larger count applies; bay 2.4 × 5 m | Agrees (BMA cl. 83–86) |
 | Large building: over 2,000 m², or 15 m or more with over 1,000 m² | Agrees (MR55 definitions) |
 
-**Difference found:** for an office, cl. 83 counts only the office room area, without toilets, lifts and similar rooms. The tool counts the total floor area, with parking. The tool thus asks for more office spaces than the law. This is on the safe side, but not exact.
+**Difference found and changed:** for an office, cl. 83 counts only the office room area, without toilets, lifts and similar rooms. The tool counted the total floor area, with parking. Since 8 Dec 2026 the tool counts the area without parking floors, and no office spaces under 300 m² of office area. It still includes toilets and lifts, so it stays on the safe side.
 
 **Reasons in the story:** the law states the reason only for the ย.9 purpose (cl. 16), the fire truck access (MR33 cl. 2–3) and the permeable ground (cl. 16). The UI labels all other reasons as our explanation.
 

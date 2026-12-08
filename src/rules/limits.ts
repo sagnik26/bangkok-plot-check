@@ -28,7 +28,9 @@ export function isLargeBuilding(gfa: number, height: number): boolean {
 
 export function requiredSpaces(type: BuildingType, bigUnits: boolean, gfa: number, usable: number, height: number): number {
   let use = 0
-  if (type === 'office') use = Math.ceil(gfa / PARKING.officePerArea)
+  // BMA cl. 83 counts the office rooms only. We use the area without parking floors.
+  // It still includes toilets and lifts, which the law leaves out: on the safe side.
+  if (type === 'office') use = usable >= PARKING.officeMinArea ? Math.ceil(usable / PARKING.officePerArea) : 0
   else if (bigUnits) use = Math.floor(usable / PARKING.condoBigUnit)
   const byArea = isLargeBuilding(gfa, height) ? Math.ceil(gfa / PARKING.largePerArea) : 0
   return Math.max(use, byArea)

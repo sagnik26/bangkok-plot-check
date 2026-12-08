@@ -30,8 +30,9 @@ describe('edge setback', () => {
 })
 
 describe('parking (BMA cl. 83-85)', () => {
-  it('counts office spaces per 60 m²', () => {
-    expect(requiredSpaces('office', false, 1200, 900, 12)).toBe(20)
+  it('counts office spaces per 60 m² of office area, without parking floors', () => {
+    expect(requiredSpaces('office', false, 1200, 900, 12)).toBe(15)
+    expect(requiredSpaces('office', false, 400, 280, 9)).toBe(0) // under 300 m² of office area
   })
   it('uses the larger count for a large building', () => {
     expect(requiredSpaces('condo', false, 6000, 5000, 20)).toBe(50) // 6000/120

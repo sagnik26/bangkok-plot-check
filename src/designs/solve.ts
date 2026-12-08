@@ -47,7 +47,7 @@ function rulesFor(input: SolveInput, plotArea: number): Rule[] {
     {
       label: 'Parking',
       value: input.type === 'office'
-        ? '1 per 60 m²; large building at least 1 per 120 m²'
+        ? '1 per 60 m² of office area (from 300 m²); large building at least 1 per 120 m²'
         : '1 per unit of 60 m² or larger; large building at least 1 per 120 m²',
       clause: 'BMA cl. 83–85',
     },

@@ -1,7 +1,7 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { InputsPanel } from '../ui/InputsPanel'
 import { ResultsPanel } from '../ui/ResultsPanel'
-import { DEMOS } from './demos'
+import { TOUR_KEY } from '../ui/Storyboard'
 import { useStore, type View } from './store'
 
 // The map and 3D libraries are large. The panels show first.
@@ -15,23 +15,33 @@ const VIEWS: { id: View; label: string }[] = [
 ]
 
 export function App() {
-  const { view, demo, loadDemo, set, leftOpen, rightOpen, story } = useStore()
+  const { view, loadDemo, set, leftOpen, rightOpen, story, plot, roads } = useStore()
+
+  const startTour = () => {
+    if (!plot || !roads.length) loadDemo('a')
+    set({ story: 0, view: '3d', leftOpen: false })
+  }
+
+  // The walkthrough opens by itself on the first visit only.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(TOUR_KEY)) return
+      localStorage.setItem(TOUR_KEY, '1')
+    } catch {
+      return
+    }
+    set({ story: 0, view: '3d', leftOpen: false })
+  }, [set])
   return (
     <div className="app">
       <header>
-        <h1>ย.9 Plot Feasibility</h1>
+        <h1>Bangkok Plot Check</h1>
         <div className="view-switch" role="group" aria-label="View">
           {VIEWS.map((v) => (
             <button key={v.id} aria-pressed={view === v.id} onClick={() => set({ view: v.id })}>{v.label}</button>
           ))}
         </div>
-        <nav aria-label="Examples">
-          <span>Examples:</span>
-          {DEMOS.map((d) => (
-            <button key={d.id} className="link" aria-pressed={demo === d.id} onClick={() => loadDemo(d.id)}>{d.label.replace('Demo ', '')}</button>
-          ))}
-        </nav>
-        <p>Early check only. Not legal advice.</p>
+        <button className="tour-btn" onClick={startTour} aria-pressed={story !== null}>▶ Tour</button>
       </header>
       <main className={`${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'} ${story !== null ? 'story-open' : ''}`}>
         <section className={`views view-${view}`}>

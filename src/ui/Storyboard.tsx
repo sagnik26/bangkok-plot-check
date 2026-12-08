@@ -1,20 +1,41 @@
-/** Step-by-step story of how the rules shape the building on this plot. */
+/** Walkthrough: how the rules shape the building on this plot. It opens on the first visit. */
 import { useEffect } from 'react'
 import { useSolved } from '../app/solver'
 import { useStore } from '../app/store'
 import { roadSetback } from '../rules/limits'
-import { LARGE, OPEN_SPACE_SHARE, YOR9 } from '../rules/yor9'
+import { LARGE, OPEN_SPACE_SHARE, PARKING, YOR9 } from '../rules/yor9'
 import { area, metres } from './format'
 
 /** What the 3D view shows in each step. */
 export type StoryLayers = { envelope: boolean; design: boolean }
 
 /** whyInLaw: true if the legal text itself states the reason. Otherwise the reason is our explanation. */
-type Scene = { title: string; rule: string; plot: string; why: string; whyInLaw: boolean; clause: string; layers: StoryLayers }
+type Scene = {
+  title: string
+  rule: string
+  plot?: string
+  why?: string
+  whyInLaw?: boolean
+  clause?: string
+  layers: StoryLayers
+  /** A change that the user can try in this step. */
+  action?: { label: string; run: () => void }
+}
+
+export const TOUR_KEY = 'yor9-tour-seen'
+/** The road width before "Try it", so that the user can go back. */
+let tried: { edge: number; width: number } | null = null
+
+/** Close the walkthrough and give the screen back to the map. */
+export function closeStory(then?: () => void) {
+  tried = null
+  useStore.getState().set({ story: null, view: 'split', leftOpen: true })
+  then?.()
+}
 
 export function useStory(): Scene[] | null {
   const { result, zone } = useSolved()
-  const { roads, design, type } = useStore()
+  const { roads, design, type, bigUnits, setRoadWidth, startDrawing } = useStore()
   if (!result?.ok || !roads.length) return null
   const d = result.designs.find((x) => x.id === design) ?? result.designs[0]
   const widest = Math.max(...roads.map((r) => r.width))
@@ -25,8 +46,27 @@ export function useStory(): Scene[] | null {
   const decided = d.checks.filter((c) => c.pass !== null)
   const passed = decided.filter((c) => c.pass).length
   const parkingFloors = d.floors.filter((f) => f.parking).length
+  const parkingRule =
+    type === 'office'
+      ? `Office: 1 space per ${PARKING.officePerArea} m² of office area, from ${PARKING.officeMinArea} m².`
+      : bigUnits
+        ? `Condo with units of ${PARKING.condoBigUnit} m² or more: 1 space per unit.`
+        : `Condo with units under ${PARKING.condoBigUnit} m²: no space per unit.`
+
+  // Try it: raise the widest road to 12 m, then go back.
+  const roadAction: Scene['action'] = tried
+    ? { label: `Set road back to ${tried.width} m`, run: () => { const t = tried!; tried = null; setRoadWidth(t.edge, t.width) } }
+    : !tallOk
+      ? { label: 'Try it: make this road 12 m wide', run: () => { tried = { edge: firstRoad.edge, width: firstRoad.width }; setRoadWidth(firstRoad.edge, 12) } }
+      : undefined
 
   return [
+    {
+      title: 'Welcome',
+      rule: 'This tool shows what you can build on a plot in Bangkok zone ย.9: the rules, the space that the rules allow, and designs that pass.',
+      plot: `This is an example plot of ${area(result.plotArea)}. The walkthrough shows how each rule shapes the building on it.`,
+      layers: { envelope: true, design: true },
+    },
     {
       title: 'The zone sets how much you can build',
       rule: `Zone ย.9 allows a total floor area of up to ${YOR9.far} times the plot area.`,
@@ -45,7 +85,8 @@ export function useStory(): Scene[] | null {
       why: 'Fire trucks must be able to drive in and around the building.',
       whyInLaw: true,
       clause: 'Ministerial Regulation 33, cl. 2–4',
-      layers: { envelope: false, design: false },
+      layers: { envelope: true, design: true },
+      action: roadAction,
     },
     {
       title: 'Setbacks keep space at the edges',
@@ -67,13 +108,13 @@ export function useStory(): Scene[] | null {
     },
     {
       title: 'Open space and parking',
-      rule: `At least ${Math.round(share * 100)}% of the plot and of the largest floor stays open. At least half of the open space must be ground that lets water through, for planting. Parking floors count in the floor area and height.`,
+      rule: `At least ${Math.round(share * 100)}% of the plot and of the largest floor stays open. At least half of the open space must be ground that lets water through, for planting. ${parkingRule} A large building needs at least 1 space per ${PARKING.largePerArea} m². Parking floors count in the floor area and height.`,
       plot: d.passes
         ? `At least ${area(result.plotArea * share)} open. This design: ${area(d.openSpace)} open, ${d.spaces} parking spaces on ${parkingFloors} floor${parkingFloors === 1 ? '' : 's'}.`
         : `At least ${area(result.plotArea * share)} must stay open.`,
       why: 'The plan asks for ground that lets water through, for planting. Our addition: parking keeps cars off the street.',
       whyInLaw: true,
-      clause: 'BMA cl. 52, 83–85; MR55 cl. 33',
+      clause: 'BMA cl. 52, 83–86; MR55 cl. 33; 2013 plan cl. 16',
       layers: { envelope: true, design: true },
     },
     {
@@ -86,6 +127,7 @@ export function useStory(): Scene[] | null {
       whyInLaw: false,
       clause: 'Checklist in the right panel',
       layers: { envelope: true, design: true },
+      action: { label: 'Now draw your own plot', run: () => closeStory(startDrawing) },
     },
   ]
 }
@@ -97,7 +139,8 @@ export function Storyboard() {
   useEffect(() => {
     if (story === null) return
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') set({ story: null })
+      if ((e.target as HTMLElement).closest?.('input')) return
+      if (e.key === 'Escape') closeStory()
       if (e.key === 'ArrowRight') set({ story: Math.min(story + 1, (scenes?.length ?? 1) - 1) })
       if (e.key === 'ArrowLeft') set({ story: Math.max(story - 1, 0) })
     }
@@ -108,29 +151,35 @@ export function Storyboard() {
   if (story === null || !scenes) return null
   const i = Math.min(story, scenes.length - 1)
   const s = scenes[i]
+  const first = i === 0
   const last = i === scenes.length - 1
   return (
-    <section className="story" aria-label="How the rules shape the building" role="dialog">
+    <section className="story" aria-label="Walkthrough: how the rules shape the building" role="dialog">
       <div className="story-head">
-        <span>Step {i + 1} of {scenes.length}</span>
-        <button className="ghost" onClick={() => set({ story: null })} aria-label="Close">✕</button>
+        <span>{first ? 'Walkthrough' : `Step ${i} of ${scenes.length - 1}`}</span>
+        <button className="ghost" onClick={() => closeStory()} aria-label="Close the walkthrough">✕</button>
       </div>
       <h3>{s.title}</h3>
       <p className="story-rule">{s.rule}</p>
-      <p className="story-plot"><strong>Your plot:</strong> {s.plot}</p>
-      {last ? (
+      {s.plot && <p className="story-plot"><strong>{first ? 'Example:' : 'Your plot:'}</strong> {s.plot}</p>}
+      {s.why && (last ? (
         <p className="story-why"><strong>How:</strong> {s.why}</p>
       ) : (
         <p className="story-why"><strong>{s.whyInLaw ? 'Why (stated in the law):' : 'Why (our explanation, not in the law):'}</strong> {s.why}</p>
-      )}
-      <p className="clause">{s.clause}</p>
-      {i === 0 && <p className="clause">Figures checked on 8 Dec 2026 against copies of the legal texts from the Association of Siamese Architects. Not legal advice.</p>}
+      ))}
+      {s.action && <button className="story-action" onClick={s.action.run}>{s.action.label}</button>}
+      {s.clause && <p className="clause">{s.clause}</p>}
+      {i === 1 && <p className="clause">Figures checked on 8 Dec 2026 against copies of the legal texts from the Association of Siamese Architects. Not legal advice.</p>}
       <div className="story-nav">
-        <button onClick={() => set({ story: i - 1 })} disabled={i === 0}>Back</button>
+        {first ? <button onClick={() => closeStory()}>Skip</button> : <button onClick={() => set({ story: i - 1 })}>Back</button>}
         <div className="dots" aria-hidden>
           {scenes.map((_, k) => <button key={k} className={k === i ? 'on' : ''} onClick={() => set({ story: k })} tabIndex={-1} />)}
         </div>
-        {last ? <button className="primary" onClick={() => set({ story: null })}>Done</button> : <button className="primary" onClick={() => set({ story: i + 1 })}>Next</button>}
+        {last ? (
+          <button className="primary" onClick={() => closeStory()}>Done</button>
+        ) : (
+          <button className="primary" onClick={() => set({ story: i + 1 })}>{first ? 'Start' : 'Next'}</button>
+        )}
       </div>
     </section>
   )

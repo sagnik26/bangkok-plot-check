@@ -1,4 +1,4 @@
-# ย.9 Plot Feasibility
+# Bangkok Plot Check
 
 What can you build on a plot in Bangkok zone ย.9? This browser tool gives an early answer for a condominium or an office.
 
@@ -8,7 +8,7 @@ Live link: not deployed yet.
 
 ## What it does
 
-1. Draw a plot of any shape on the map, or open a demo plot.
+1. Draw a plot of any shape on the map. The page opens on an example plot with a walkthrough of the rules.
 2. Check the road edges. The tool guesses them from the map data and labels each guess. Click an edge to add or remove a road, and enter the real width.
 3. Select condominium or office.
 

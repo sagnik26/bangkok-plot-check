@@ -22,10 +22,8 @@ button[aria-pressed='true'] { border-color: var(--accent); background: #e8eefc; 
 .app { display: flex; flex-direction: column; height: 100%; }
 header { display: flex; align-items: center; gap: 18px; padding: 7px 16px; background: var(--panel); border-bottom: 1px solid var(--line); z-index: 10; }
 header h1 { font-size: 15px; white-space: nowrap; }
-header nav { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
 button.link { border: 0; background: none; color: var(--accent); padding: 3px 6px; }
 button.link[aria-pressed='true'] { background: #e8eefc; }
-header > p { margin-left: auto; font-size: 12.5px; color: var(--road); white-space: nowrap; }
 .view-switch { display: flex; gap: 2px; background: #f3f4f6; padding: 3px; border-radius: 9px; }
 .view-switch button { border-color: transparent; background: transparent; padding: 3px 12px; font-size: 13px; }
 .view-switch button[aria-pressed='true'] { background: #fff; box-shadow: 0 1px 3px #0002; color: var(--text); }
@@ -134,7 +132,6 @@ small.pass { color: var(--pass); } small.fail { color: var(--fail); }
 @media (max-width: 1279px) {
   :root { --left: 270px; --right: 310px; }
   .view-split { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
-  header > p { display: none; }
 }
 @media (max-width: 899px) {
   header { flex-wrap: wrap; }
@@ -175,3 +172,6 @@ button.small-btn { font-size: 12.5px; padding: 2px 6px; margin-top: 4px; color: 
 .dots button { width: 8px; height: 8px; padding: 0; border-radius: 50%; border: 0; background: #d1d5db; }
 .dots button.on { background: var(--accent); }
 .story-open .panel-tab.left, .story-open .panel.left { display: none; }
+button.story-action { display: block; width: 100%; margin: 4px 0 8px; padding: 7px; font-weight: 600; color: #92400e; background: #fdf6ec; border-color: #f3d3a8; }
+.tour-btn { font-size: 13px; padding: 3px 10px; color: var(--accent); }
+.tour-btn { margin-left: auto; }

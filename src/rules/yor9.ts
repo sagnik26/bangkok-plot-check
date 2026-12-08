@@ -45,7 +45,8 @@ export const LARGE = {
 
 export const PARKING = {
   condoBigUnit: 60, // BMA cl. 83: 1 space for each unit of 60 m² or more
-  officePerArea: 60, // 1 space per 60 m²
+  officePerArea: 60, // BMA cl. 84(6): 1 space per 60 m² of office area
+  officeMinArea: 300, // BMA cl. 83(6): only offices with 300 m² or more of office rooms
   largePerArea: 120, // large building: 1 space per 120 m²
   largeBuildingArea: 2000, // MR55 cl. 1
   largeBuildingTall: 15,
