@@ -1,7 +1,7 @@
 /** The rules of zone ย.9 that the tool applies. Opens from "Rules" in the header. */
 import { useEffect, useRef } from 'react'
-import { useStore } from '../app/store'
-import { LARGE, OPEN_SPACE_SHARE, PARKING, ROAD_SETBACK, SIDE_SETBACK, YOR9 } from '../rules/yor9'
+import { useStore } from '../../state/store'
+import { LARGE, OPEN_SPACE_SHARE, PARKING, ROAD_SETBACK, SIDE_SETBACK, YOR9 } from '../../rules/yor9'
 
 const n = (v: number) => v.toLocaleString('en-US')
 const pct = (v: number) => `${Math.round(v * 100)}%`

@@ -1,14 +1,14 @@
 import { lazy, Suspense } from 'react'
-import { InputsPanel } from '../ui/InputsPanel'
-import { ResultsPanel } from '../ui/ResultsPanel'
-import { RulesModal } from '../ui/RulesModal'
-import { Guide } from '../guide/Guide'
+import { InputsPanel } from '../features/inputs/InputsPanel'
+import { ResultsPanel } from '../features/results/ResultsPanel'
+import { RulesModal } from '../features/rules-modal/RulesModal'
+import { Guide } from '../features/tour/Guide'
 import { APP_NAME } from './brand'
-import { useStore, type View } from './store'
+import { useStore, type View } from '../state/store'
 
 // The map and 3D libraries are large. The panels show first.
-const PlotMap = lazy(() => import('../map/PlotMap').then((m) => ({ default: m.PlotMap })))
-const Scene3D = lazy(() => import('../scene/Scene3D').then((m) => ({ default: m.Scene3D })))
+const PlotMap = lazy(() => import('../features/map/PlotMap').then((m) => ({ default: m.PlotMap })))
+const Scene3D = lazy(() => import('../features/scene/Scene3D').then((m) => ({ default: m.Scene3D })))
 
 const VIEWS: { id: View; label: string }[] = [
   { id: 'map', label: 'Map' },

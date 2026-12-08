@@ -1,7 +1,7 @@
 /** Tells the user what is missing before a building can show, and why. */
 import { useMemo } from 'react'
-import { useSolved } from '../app/solver'
-import { useStore } from '../app/store'
+import { useSolved } from '../state/solver'
+import { useStore } from '../state/store'
 import { makeFrame, toLocal } from '../geometry/project'
 import { outlineProblem, ringArea } from '../geometry/measure'
 import { zoneCheck } from '../site/zones'
