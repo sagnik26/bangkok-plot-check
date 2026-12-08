@@ -23,7 +23,7 @@ export function App() {
       <header>
         <div className="header-left">
           <h1>{APP_NAME}</h1>
-          <span className="zone-tag" title="The tool checks plots in zone ย.9 of the 2013 Bangkok city plan only">Zone ย.9 · very high-density residential</span>
+          <span className="zone-tag" title="The tool checks plots in zone ย.9 of the 2013 Bangkok city plan only">Zone ย.9</span>
           <button className="rules-btn" aria-pressed={rulesOpen} aria-haspopup="dialog" onClick={() => set({ rulesOpen: true })} data-tour="rules" title="The zone ย.9 rules, with the values for your plot and their sources">
             <span aria-hidden>§</span>Rules
           </button>
