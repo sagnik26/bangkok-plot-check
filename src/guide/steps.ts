@@ -102,7 +102,7 @@ export const STEPS: Step[] = [
     kind: 'do',
     done: (c) => !c.drawing && c.plotReady,
     back: (c) => !c.drawing && !c.hasPlot,
-    skipLabel: 'Use the example plot instead',
+    skipLabel: 'Use the green plot instead',
   },
   {
     id: 'roads',
@@ -116,7 +116,7 @@ export const STEPS: Step[] = [
     },
     kind: 'look',
     canNext: (c) => c.roads > 0,
-    skipLabel: 'Use the example plot instead',
+    skipLabel: 'Use the green plot instead',
     setup: { leftOpen: true },
   },
   {

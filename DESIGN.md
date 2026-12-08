@@ -44,7 +44,8 @@ Added on 8 Dec 2026. The guide opens on the first visit and after each reload un
 
 - A dark layer covers the page, with a hole over the real control of the step. A card sits next to the hole.
 - "Do" steps wait for the action. "Look" steps have Next. Each step has Back and Skip guide.
-- The welcome card offers: Start the guide, Show me an example (opens example plot A at "Read the result"), and Skip.
+- The welcome card offers: Start the guide, and Skip.
+- Steps 3 and 4 have the link "Use the green plot instead".
 
 | # | Step | Target | Moves on when |
 |---|---|---|---|

@@ -160,8 +160,8 @@ export function Guide() {
   const welcome = step.id === 'welcome'
   const last = guide === STEPS.length - 1
   const canNext = step.canNext?.(c) ?? step.kind === 'look'
-  const useExample = () => {
-    loadDemo('a')
+  const useGreen = () => {
+    useSuggested()
     set({ guide: stepIndex('roads') })
   }
   const hole = box && {
@@ -200,12 +200,11 @@ export function Guide() {
         )}
         {step.kind === 'do' && !fix && !canNext && <p className="guide-wait">Waiting for you…</p>}
         {step.skipLabel && !fix && !(step.id === 'roads' && c.roads > 0) && (
-          <button className="link guide-skip" onClick={useExample}>{step.skipLabel}</button>
+          <button className="link guide-skip" onClick={useGreen}>{step.skipLabel}</button>
         )}
         {welcome ? (
           <div className="guide-welcome">
             <button className="primary" onClick={() => set({ guide: 1 })}>Start the guide</button>
-            <button onClick={() => { loadDemo('a'); set({ guide: stepIndex('results') }) }}>Show me an example</button>
             <button className="ghost" onClick={() => { if (!plot) loadDemo('a'); set({ view: 'split' }); endGuide() }}>Skip</button>
           </div>
         ) : (
