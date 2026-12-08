@@ -1,0 +1,10 @@
+ASSIGNMENT.md
+NOTES.md
+transcripts/
+design-refs/
+.claude/
+node_modules/
+dist/
+.vercel/
+.DS_Store
+*.tsbuildinfo

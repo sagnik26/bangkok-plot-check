@@ -1,0 +1,150 @@
+# Tech choices and performance
+
+Status on 8 Dec 2026: we selected these from research. We have **not measured them yet**. The user approved the targets below on 8 Dec 2026.
+
+## Choices
+
+| Part | Choice | Why | Rejected |
+|---|---|---|---|
+| App | Vite, React, TypeScript, static | quick to build and deploy; types catch unit and shape mistakes; no server that can fail | Next.js: no server rendering is necessary |
+| 3D | plain three.js, `WebGPURenderer` | WebGPU where available, WebGL2 if not; small scene, direct control | react-three-fiber: not necessary; its WebGPU-first version is in beta |
+| Map and plot draw | MapLibre GL, Terra Draw, OpenFreeMap tiles, own canvas | free, no API key | 3D scene inside the map: we found no released WebGPU renderer for MapLibre on the web |
+| Polygon maths | Clipper2 (`clipper2-ts`), exact version pinned | accepts concave shapes and floors that split | our own clip code: too risky. GPU compute: the shapes are small and accuracy is more important |
+| Heavy calculation | Web Worker | the page continues to respond | calculation on the main thread |
+| Surroundings | OpenStreetMap, saved for demo plots | real buildings and roads | live load only: Overpass returned errors during research |
+| Tests, hosting | Vitest, Vercel | we can check the geometry; public link from the repo | |
+
+React controls the panels, inputs and checklists. One scene module receives the calculated result and draws it.
+
+## Frontend design pattern
+
+Data flows in one direction. A pure calculation core feeds a thin 3D adapter. The common name is "functional core, imperative shell".
+
+```
+inputs (map, panels)
+      ↓
+store: plot, roads, building type
+      ↓
+solve(inputs) in a worker      ← pure: same input, same output
+      ↓
+result: rules, envelope, designs, checklist
+      ↓                    ↓
+React panels          scene.update(result)
+```
+
+| Rule | Why it helps |
+|---|---|
+| Rules, geometry and design code never import React or three.js | you can test them alone and change them quickly in the live call |
+| Store only the inputs; calculate everything else again | the panels and the 3D view cannot disagree |
+| The scene has three groups (surroundings, allowed space, design). Rebuild a group only when its data changes. | less work for each change |
+| Give each calculation a number and ignore older results | a fast corner drag cannot show an old building |
+| Use Zustand as the store | it is small; React and the scene code can both subscribe |
+
+**Projects that we examined** (folder layouts and some architecture notes, not all the code):
+
+| Project | Pattern | Our decision |
+|---|---|---|
+| [Pascal Editor](https://github.com/pascalorg/editor) | `core` without three.js, separate `viewer`, rebuilds only what changed | Use the separation. It uses react-three-fiber, but it edits many separate objects. We mostly show a result. |
+| [three.js editor](https://github.com/mrdoob/three.js/tree/dev/editor) | central object, event signals, undo commands | Do not use: we need no undo history. |
+| [folio-2025](https://github.com/brunosimon/folio-2025) | one `Game` object with subsystems and a frame ticker | Do not use: it is for continuous animation. |
+| [That Open components](https://github.com/ThatOpen/engine_components) | plugin-style components, `core` and `front` packages | Use the split between core and browser code. |
+
+**We do not use** entity-component systems, plugin registries or command history. They solve problems that this tool does not have.
+
+## Folder structure (proposed, not yet created)
+
+```
+gm-assignment/
+├── PRD.md  SPEC.md  TECH.md  PLAN.md  DESIGN.md  README.md
+├── data/                     zone shapes, demo plots, saved surroundings
+├── index.html
+├── src/
+│   ├── main.tsx
+│   ├── app/
+│   │   ├── App.tsx           layout: inputs, map, 3D view, results
+│   │   └── store.ts          inputs only: plot, road edges, building type, options
+│   ├── rules/
+│   │   ├── yor9.ts           every legal figure, with its clause
+│   │   ├── limits.ts         setbacks, height, open space, parking
+│   │   └── types.ts
+│   ├── geometry/
+│   │   ├── project.ts        map coordinates to metres and back
+│   │   ├── floorPolygon.ts   allowed shape at one height
+│   │   └── envelope.ts       stacked floors
+│   ├── designs/
+│   │   ├── generate.ts       maximum area, more open space, tower
+│   │   └── check.ts          independent pass/fail checklist
+│   ├── worker/
+│   │   └── solve.worker.ts   geometry and designs, off the main thread
+│   ├── site/
+│   │   ├── zones.ts          is the whole plot inside ย.9?
+│   │   └── surroundings.ts   load buildings and roads
+│   ├── map/
+│   │   └── PlotMap.tsx       draw the plot, mark road edges
+│   ├── scene/
+│   │   ├── createScene.ts    renderer, camera, controls
+│   │   ├── buildMeshes.ts    allowed space, floors, surroundings
+│   │   └── Scene3D.tsx       thin React wrapper
+│   └── ui/                   rules panel, design cards, checklist, notices
+└── tests/                    manual rectangle, demo plots, unusual shapes
+```
+
+| Boundary | Why |
+|---|---|
+| `rules/`, `geometry/`, `designs/` are plain TypeScript | you can test them without a browser view |
+| `yor9.ts` holds every legal figure | you correct a wrong reading in one place |
+| `check.ts` does not use the cut code again | it can find mistakes of the generator |
+| `scene/` only draws | no rule logic hides in the 3D code |
+
+## What we know about WebGPU
+
+- **Support** ([status](https://github.com/gpuweb/gpuweb/wiki/Implementation-Status)):
+  - On by default in Chrome and Edge (Windows, Mac), Safari 26 and Firefox on Windows and Mac.
+  - Partial on Linux and Android.
+- **It is not always faster.** [One benchmark](https://3d-asset.com/guides/threejs-webgpurenderer-vs-webglrenderer-benchmark) used one Windows laptop and 4,176 separate objects. CPU time per frame was:
+  - 48 ms for WebGPU
+  - 28 ms for the older WebGL renderer
+  - 62 ms for the WebGL2 fallback
+- With batches, WebGPU needed 3 ms and WebGL needed 8 ms.
+
+Thus the design below is more important than the API.
+
+## What makes it fast, and why
+
+| Technique | Why it helps |
+|---|---|
+| Merge the surrounding buildings into one or two meshes | each separate object costs CPU time in every frame |
+| Draw again only when the camera or data changes | no work when idle; the laptop stays cool |
+| Calculate geometry in a Web Worker | the page does not stop when you drag a plot corner |
+| Calculate only what changed | a camera move calculates nothing; surroundings load again only when the plot moves |
+| Dispose of old geometry on each update | memory does not increase during a long session |
+| Limit the pixel ratio to 2 | high-density screens do not draw unnecessary pixels |
+| Compile materials before the first frame, behind a load indicator | no visible stop |
+| Standard materials only, no custom shaders | a change to the WebGL renderer stays small |
+
+## How we measure
+
+| What | Target | Method |
+|---|---|---|
+| Frame time during orbit | median ≤ 16.7 ms, 95th percentile ≤ 33 ms | scripted orbit, one render per animation frame; record frame intervals and render time with `performance.now()` |
+| Draw calls and triangles | ≤ 50 calls, ≤ 500,000 triangles | `renderer.info` |
+| Geometry calculation | ≤ 200 ms | `performance.measure` in the worker |
+| Time from a change to the new screen | ≤ 1 s | measure from the input to the next frame |
+| Time from page open to first result | ≤ 3 s on demo plot A | Chrome DevTools performance trace |
+| Memory after 50 changes | the geometry count does not increase | `renderer.info.memory` |
+
+- **Machine:** measure on your laptop. Then measure again with 4× CPU slowdown in DevTools. The slowdown does not simulate a weaker graphics chip.
+- **Worst case:** use the densest plot location, a plot with many corners and a design at the full 7:1 floor area ratio.
+- **Trap:** many renders in one loop make the WebGPU renderer look faster than it is. Time one render per frame.
+- **Record** the machine, browser, renderer and results in this file.
+
+## First test, before the build (30 minutes)
+
+1. Draw a few thousand extruded buildings and a transparent allowed space.
+2. Run the test with WebGPU, the WebGL2 fallback and the older WebGL renderer.
+3. Keep WebGPU if it and the fallback meet the frame target, and it looks correct.
+4. If not, use the WebGL renderer and record why.
+
+## Results
+
+None yet.

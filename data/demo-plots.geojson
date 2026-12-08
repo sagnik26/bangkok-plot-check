@@ -1,0 +1,144 @@
+{
+ "type": "FeatureCollection",
+ "attribution": "Plot outlines (c) OpenStreetMap contributors, ODbL. Illustrative, not cadastral parcels.",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "A: Charoen Rat soi",
+    "zone": "ย.๙-๓๐",
+    "osmWay": 1238901159,
+    "approxAreaM2": 3903,
+    "roads": [
+     {
+      "edge": 0,
+      "width": 8
+     },
+     {
+      "edge": 7,
+      "width": 8
+     }
+    ],
+    "roadNote": "Road edges read from OpenStreetMap. Widths are assumptions."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.523847,
+       13.6931814
+      ],
+      [
+       100.5243459,
+       13.6927383
+      ],
+      [
+       100.5246329,
+       13.6929781
+      ],
+      [
+       100.5246919,
+       13.6933012
+      ],
+      [
+       100.5246249,
+       13.6933351
+      ],
+      [
+       100.5245122,
+       13.6931787
+      ],
+      [
+       100.5243758,
+       13.6932823
+      ],
+      [
+       100.5241072,
+       13.6934863
+      ],
+      [
+       100.523847,
+       13.6931814
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "C: Sutthisan L-shape",
+    "zone": "ย.๙-๑๐",
+    "osmWay": 1371979450,
+    "approxAreaM2": 2866,
+    "roads": [
+     {
+      "edge": 7,
+      "width": 18
+     }
+    ],
+    "roadNote": "Road edges read from OpenStreetMap. Widths are assumptions."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       100.5548732,
+       13.7879648
+      ],
+      [
+       100.5546289,
+       13.787936
+      ],
+      [
+       100.5543211,
+       13.7879312
+      ],
+      [
+       100.5542669,
+       13.7879408
+      ],
+      [
+       100.5542398,
+       13.787979
+      ],
+      [
+       100.554225,
+       13.788058
+      ],
+      [
+       100.5541659,
+       13.7885578
+      ],
+      [
+       100.5541265,
+       13.7888687
+      ],
+      [
+       100.5542473,
+       13.7888834
+      ],
+      [
+       100.5543001,
+       13.7881892
+      ],
+      [
+       100.5545652,
+       13.7881982
+      ],
+      [
+       100.5548688,
+       13.7882084
+      ],
+      [
+       100.5548732,
+       13.7879648
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
