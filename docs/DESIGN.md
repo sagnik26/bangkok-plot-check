@@ -40,6 +40,7 @@ Changed on 8 Dec 2026 after user feedback: the first layout had fixed side colum
 - Each panel collapses to a small button.
 - The map and the 3D camera move their centre to the part that the panels do not cover.
 - Below 1280 px, Map + 3D shows the map above the 3D view.
+- In Map + 3D, a bar between the map and the 3D view changes their sizes. Drag it, or use the arrow keys. Double-click resets it. The tool keeps the size for the next visit.
 
 ## Guide
 
