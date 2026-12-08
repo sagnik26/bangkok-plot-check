@@ -15,7 +15,7 @@ const VIEWS: { id: View; label: string }[] = [
 ]
 
 export function App() {
-  const { view, demo, loadDemo, set, leftOpen, rightOpen } = useStore()
+  const { view, demo, loadDemo, set, leftOpen, rightOpen, story } = useStore()
   return (
     <div className="app">
       <header>
@@ -33,7 +33,7 @@ export function App() {
         </nav>
         <p>Early check only. Not legal advice.</p>
       </header>
-      <main className={`${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'}`}>
+      <main className={`${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'} ${story !== null ? 'story-open' : ''}`}>
         <section className={`views view-${view}`}>
           <Suspense fallback={<div className="map loading">Loading the map…</div>}><PlotMap /></Suspense>
           <Suspense fallback={<div className="scene loading">Loading 3D…</div>}><Scene3D /></Suspense>

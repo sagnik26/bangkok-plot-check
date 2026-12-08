@@ -72,6 +72,9 @@ export function ResultsPanel() {
             <p className={`verdict ${failed.length ? 'fail' : 'pass'}`}>
               {failed.length ? `✕ ${failed.length} of ${decided.length} checks fail` : `✓ Passes all ${decided.length} checks`}
             </p>
+            <button className="story-btn" onClick={() => set({ story: 0, view: '3d', leftOpen: false })}>
+              ▶ How the rules shape this building
+            </button>
           </>
         ) : (
           <p className="notice fail-note"><strong>Not possible.</strong> {selected.reason}</p>

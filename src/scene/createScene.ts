@@ -129,9 +129,10 @@ export async function createScene(host: HTMLElement) {
     setContext(data: ContextData | null) {
       replace(groups.context, data ? buildContext(data) : [])
     },
-    setVisible(envelope: boolean, context: boolean) {
+    setVisible(envelope: boolean, context: boolean, design = true) {
       groups.envelope.visible = envelope
       groups.context.visible = context
+      groups.design.visible = design
       render()
     },
     resetView,
