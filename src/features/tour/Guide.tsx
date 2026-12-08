@@ -1,11 +1,11 @@
 /** Step-by-step guide with a spotlight on the real control of each step. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { DEMOS } from '../app/demos'
-import { useSolved } from '../app/solver'
-import { useStore } from '../app/store'
-import { outlineProblem } from '../geometry/measure'
-import { SUGGESTED } from './area'
-import { advance, needsFix, stepIndex, STEPS, type GuideContext } from './steps'
+import { DEMOS } from '../../site/demos'
+import { useSolved } from '../../state/solver'
+import { useStore } from '../../state/store'
+import { outlineProblem } from '../../geometry/measure'
+import { SUGGESTED } from '../../state/tour/area'
+import { advance, needsFix, stepIndex, STEPS, type GuideContext } from '../../state/tour/steps'
 
 type Box = { left: number; top: number; width: number; height: number }
 const PAD = 6

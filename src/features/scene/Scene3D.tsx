@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSolved } from '../app/solver'
-import { covered } from '../app/layout'
-import { useStore } from '../app/store'
-import { makeFrame, toLocal, type Frame } from '../geometry/project'
-import { centroid, pointInRing } from '../geometry/measure'
-import type { LngLat, Ring } from '../rules/types'
-import { loadSurroundings, type Surroundings } from '../site/surroundings'
+import { useSolved } from '../../state/solver'
+import { covered } from '../../state/layout'
+import { useStore } from '../../state/store'
+import { makeFrame, toLocal, type Frame } from '../../geometry/project'
+import { centroid, pointInRing } from '../../geometry/measure'
+import type { LngLat, Ring } from '../../rules/types'
+import { loadSurroundings, type Surroundings } from '../../site/surroundings'
 import type { ContextData } from './buildMeshes'
 import { createScene, type PlotScene } from './createScene'
-import { PlotGuide } from '../ui/PlotGuide'
+import { PlotGuide } from '../../components/PlotGuide'
 
 const ROAD_WIDTH: Record<string, number> = { motorway: 20, trunk: 18, primary: 16, secondary: 13, tertiary: 10, minor: 6, service: 3.5, track: 3 }
 
 const saved = {
-  a: () => import('../../constants/data/surroundings/a.json'),
-  c: () => import('../../constants/data/surroundings/c.json'),
+  a: () => import('../../../constants/data/surroundings/a.json'),
+  c: () => import('../../../constants/data/surroundings/c.json'),
 }
 
 function toContext(data: Surroundings, frame: Frame, plot: Ring): ContextData {

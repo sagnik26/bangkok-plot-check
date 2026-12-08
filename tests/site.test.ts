@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { DEMOS } from '../src/app/demos'
-import { useStore } from '../src/app/store'
+import { DEMOS } from '../src/site/demos'
+import { useStore } from '../src/state/store'
 import { zoneCheck } from '../src/site/zones'
 import type { LngLat } from '../src/rules/types'
 

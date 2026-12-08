@@ -1,11 +1,11 @@
-import { useSolved } from '../app/solver'
-import { useStore } from '../app/store'
-import { outlineProblem, ringArea } from '../geometry/measure'
-import { DEFAULT_ASSUMPTIONS } from '../rules/yor9'
-import type { Assumptions } from '../rules/types'
-import { NumberField } from './NumberField'
-import { Panel } from './Panel'
-import { area } from './format'
+import { useSolved } from '../../state/solver'
+import { useStore } from '../../state/store'
+import { outlineProblem, ringArea } from '../../geometry/measure'
+import { DEFAULT_ASSUMPTIONS } from '../../rules/yor9'
+import type { Assumptions } from '../../rules/types'
+import { NumberField } from '../../components/NumberField'
+import { Panel } from '../../components/Panel'
+import { area } from '../../components/format'
 
 const ASSUMPTIONS: { key: keyof Assumptions; label: string; min: number; max: number; step: number; unit: string }[] = [
   { key: 'condoFloor', label: 'Condo floor height', min: 2.6, max: 6, step: 0.1, unit: 'm' },

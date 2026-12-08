@@ -3,9 +3,9 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { DEFAULT_ASSUMPTIONS } from '../rules/yor9'
 import type { Assumptions, BuildingType, DesignId, LngLat, RoadEdge } from '../rules/types'
-import { DEMOS, type DemoId } from './demos'
-import { checkCorner, SUGGESTED, SUGGESTED_ROADS } from '../guide/area'
-import { STEPS } from '../guide/steps'
+import { DEMOS, type DemoId } from '../site/demos'
+import { checkCorner, SUGGESTED, SUGGESTED_ROADS } from './tour/area'
+import { STEPS } from './tour/steps'
 
 export type View = 'split' | 'map' | '3d'
 

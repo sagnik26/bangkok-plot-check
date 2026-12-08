@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advance, needsFix, stepIndex, STEPS, type GuideContext } from '../src/guide/steps'
+import { advance, needsFix, stepIndex, STEPS, type GuideContext } from '../src/state/tour/steps'
 
 const base: GuideContext = {
   drawing: false, drawingPoints: 0, hasPlot: false, plotReady: false, plotProblem: null,
