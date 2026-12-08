@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkCorner, SUGGESTED, SUGGESTED_ROADS } from '../src/guide/area'
+import { checkCorner, SUGGESTED, SUGGESTED_ROADS } from '../src/state/tour/area'
 import { outlineProblem } from '../src/geometry/measure'
 import { makeFrame, toLocal } from '../src/geometry/project'
 import { zoneCheck } from '../src/site/zones'

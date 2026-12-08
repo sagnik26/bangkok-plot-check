@@ -1,7 +1,7 @@
 /** three.js view. It only draws the calculated result. No rules here. */
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import type { Floor, RoadEdge, Ring } from '../rules/types'
+import type { Floor, RoadEdge, Ring } from '../../rules/types'
 import { buildContext, buildDesign, buildEnvelope, buildSite, type ContextData } from './buildMeshes'
 
 export type SceneStats = { backend: string; calls: number; triangles: number; geometries: number }

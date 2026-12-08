@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEMOS } from '../src/app/demos'
+import { DEMOS } from '../src/site/demos'
 import { guessRoads } from '../src/site/roadGuess'
 import type { Surroundings } from '../src/site/surroundings'
 import type { LngLat } from '../src/rules/types'

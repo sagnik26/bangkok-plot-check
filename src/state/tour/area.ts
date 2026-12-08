@@ -2,11 +2,11 @@
  * The plot that the guide asks the user to draw, and the check of each corner the user clicks.
  * Plain code, no React: tests/guideArea.test.ts checks it.
  */
-import { DEMOS } from '../app/demos'
-import { offset, plotPaths, toPolys } from '../geometry/clip'
-import { pointInRing, pointSegment, segmentsCross } from '../geometry/measure'
-import { makeFrame, toLngLat, toLocal } from '../geometry/project'
-import type { LngLat, Pt, RoadEdge } from '../rules/types'
+import { DEMOS } from '../../site/demos'
+import { offset, plotPaths, toPolys } from '../../geometry/clip'
+import { pointInRing, pointSegment, segmentsCross } from '../../geometry/measure'
+import { makeFrame, toLngLat, toLocal } from '../../geometry/project'
+import type { LngLat, Pt, RoadEdge } from '../../rules/types'
 
 /** Corners must stay this close to the suggested plot, in metres. */
 export const RANGE = 25

@@ -1,7 +1,7 @@
 /** Ground plane is x (east) and -z (north). y is up. */
 import * as THREE from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import type { Floor, Poly, Pt, RoadEdge, Ring } from '../rules/types'
+import type { Floor, Poly, Pt, RoadEdge, Ring } from '../../rules/types'
 
 export type ContextData = {
   buildings: { height: number; poly: Poly }[]

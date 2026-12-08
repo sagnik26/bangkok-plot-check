@@ -1,8 +1,8 @@
-import { useSolved } from '../app/solver'
-import { useStore } from '../app/store'
-import type { Design } from '../rules/types'
-import { Panel } from './Panel'
-import { area, metres } from './format'
+import { useSolved } from '../../state/solver'
+import { useStore } from '../../state/store'
+import type { Design } from '../../rules/types'
+import { Panel } from '../../components/Panel'
+import { area, metres } from '../../components/format'
 
 const SHORT: Record<string, string> = { max: 'Biggest', open: 'More garden', tower: 'Tower' }
 
