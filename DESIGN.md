@@ -32,8 +32,10 @@ The screenshots belong to their owners, so they are not in the repo.
 Changed on 8 Dec 2026 after user feedback: the first layout had fixed side columns and too many controls.
 
 - The map and the 3D view fill the screen under a thin header.
-- The header has the name, the view switch (Map, Map + 3D, 3D) and a **§ Rules** button at the left. Rules opens a window with each rule, the value for the current plot, the reason and the clause.
-- A **Tour** button at the right of the header opens the guide.
+- The header has three parts:
+  - left: the name and a **§ Rules** button. Rules opens a window with each rule, the value for the current plot, the reason and the clause.
+  - middle: the view switch (Map, Map + 3D, 3D).
+  - right: a **Tour** button that opens the guide.
 - "Your plot" floats at the left. "What you can build" floats at the right.
 - Each panel collapses to a small button.
 - The map and the 3D camera move their centre to the part that the panels do not cover.

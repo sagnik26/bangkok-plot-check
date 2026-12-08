@@ -21,15 +21,17 @@ export function App() {
   return (
     <div className="app">
       <header>
-        <h1>{APP_NAME}</h1>
+        <div className="header-left">
+          <h1>{APP_NAME}</h1>
+          <button className="rules-btn" aria-pressed={rulesOpen} aria-haspopup="dialog" onClick={() => set({ rulesOpen: true })} data-tour="rules" title="The zone ย.9 rules, with the values for your plot and their sources">
+            <span aria-hidden>§</span>Rules
+          </button>
+        </div>
         <div className="view-switch" role="group" aria-label="View">
           {VIEWS.map((v) => (
             <button key={v.id} aria-pressed={view === v.id} onClick={() => set({ view: v.id })}>{v.label}</button>
           ))}
         </div>
-        <button className="rules-btn" aria-pressed={rulesOpen} aria-haspopup="dialog" onClick={() => set({ rulesOpen: true })} data-tour="rules" title="The zone ย.9 rules, with the values for your plot and their sources">
-          <span aria-hidden>§</span>Rules
-        </button>
         <button className="help-btn" aria-pressed={guide !== null} onClick={() => set({ guide: 0, rulesOpen: false })} title="A step-by-step tour: draw a plot and read the result">
           <span aria-hidden>▶</span>Tour
         </button>
