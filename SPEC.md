@@ -284,6 +284,28 @@ Thus a road narrower than 10 m keeps the building below 23 m **and** below 10,00
 4. Decided: the user enters the width (right of way) of each road.
 5. The 2013 regulation says that it is valid for five years (cl. 1). We understand that the 2019 Town and Country Planning Act keeps it in force (from memory, check).
 
+### Check against the texts (8 Dec 2026)
+
+We read the clauses again in the Thai text of the copies below.
+
+| Rule in the tool | Result |
+|---|---|
+| ย.9: FAR 7:1; open space ratio at least 4.5% of total floor area | Agrees (2013 plan cl. 16) |
+| ย.9: at least 50% of the open space is ground that lets water through, for planting | Agrees (cl. 16(2)). The text says "the open space". Our reading: the open space of the ratio. |
+| Office over 10,000 m²: road of 16 m or more, or a station within 500 m | Agrees (cl. 16(10)) |
+| High-rise 23 m; extra-large 10,000 m² of all floors or of one floor | Agrees (MR33 cl. 1) |
+| 12 m frontage on a 10 m road (18 m road above 30,000 m²); 12 m access; 6 m fire road; 6 m from other land or road; FAR 10; open space 30% residential, 10% other | Agrees (MR33 cl. 2–6). Not checked by the tool: the road must keep its width up to the next road of that width. |
+| Height at most 2 × the distance to the far side of the nearest road | Agrees (BMA cl. 49, MR55 cl. 44) |
+| Road setback: under 10 m, 6 m from the centreline; 10–20 m, W/10; over 20 m, 2 m | Agrees (BMA cl. 50) |
+| Open space 30% of the plot (residential) and of the largest floor | Agrees (BMA cl. 52(1), MR55 cl. 33(1)) |
+| Side setback by floor: 2 m to floor 2 or 9 m, 3 m above | Agrees (BMA cl. 54) |
+| Condo parking 1 per unit for units of 60 m² or more; office 1 per 60 m²; large building 1 per 120 m², the larger count applies; bay 2.4 × 5 m | Agrees (BMA cl. 83–86) |
+| Large building: over 2,000 m², or 15 m or more with over 1,000 m² | Agrees (MR55 definitions) |
+
+**Difference found:** for an office, cl. 83 counts only the office room area, without toilets, lifts and similar rooms. The tool counts the total floor area, with parking. The tool thus asks for more office spaces than the law. This is on the safe side, but not exact.
+
+**Reasons in the story:** the law states the reason only for the ย.9 purpose (cl. 16), the fire truck access (MR33 cl. 2–3) and the permeable ground (cl. 16). The UI labels all other reasons as our explanation.
+
 ### Sources
 
 - 2013 plan: https://download.asa.or.th/03media/04law/cpa/mr56-bma-full.pdf (we read the definitions, the ย.9 clause and the bonus clause)
