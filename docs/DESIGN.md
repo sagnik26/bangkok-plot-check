@@ -34,7 +34,7 @@ Changed on 8 Dec 2026 after user feedback: the first layout had fixed side colum
 - The map and the 3D view fill the screen under a thin header.
 - The header has three parts:
   - left: the name, a small "(Zone ย.9)" label and a **§ Rules** button. Rules opens a table of the zone ย.9 rules: the rule, the limit and the source clause.
-  - middle: the view switch (Map, Map + 3D, 3D).
+  - middle: the view switch (Map, Map + 3D, 3D, Section).
   - right: a **Tour** button that opens the guide.
 - "Your plot" floats at the left. "What you can build" floats at the right.
 - Each panel collapses to a small button.
@@ -108,6 +108,19 @@ The panel answers one question: "What did I enter?" (changed on 9 Dec 2026).
 - Buttons: reset view, allowed space on/off, surroundings on/off.
 - A legend for all colours.
 - Hover on any surface shows what it is. A floor shows its number, use, area and height.
+
+**Section** (added on 9 Dec 2026)
+- A vertical cut at right angles to one road edge, drawn like an architect's section. The cut passes through the middle of the building first.
+- The user chooses the road ("Cut across Road 1 · 8 m") and moves the cut along that road edge with a slider. "Through the building" puts it back. A note shows when the cut misses the building.
+- The drawing shows:
+  - the allowed space (light blue, dashed edge)
+  - the design floor by floor, in the use colours, with a label "F3 · +9 m" at each floor ("P" for parking)
+  - the road at its entered width and the plot on the ground (green)
+  - the height rules as dotted orange lines: "2 × distance to the far side of the road" (BMA cl. 49) and the 23 m limit for a building that is not high-rise (MR33 cl. 1, only for a low design)
+  - dimensions: the setbacks of the allowed space at ground level, the road width, the length of the plot on the cut and the height of the design
+  - a 10 m scale bar
+- A small plan at the top left shows the plot, the building and the cut line in red.
+- The section uses the same floors as the 3D view. It does not calculate anything new.
 
 ## Results panel
 
