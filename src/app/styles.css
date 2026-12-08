@@ -159,7 +159,6 @@ small.pass { color: var(--pass); } small.fail { color: var(--fail); }
 .guess-note { font-size: 12px; color: var(--road); background: #fdf6ec; border-radius: 6px; padding: 4px 8px; margin-top: 4px; }
 .warn-text { color: var(--road); }
 button.small-btn { font-size: 12.5px; padding: 2px 6px; margin-top: 4px; color: var(--accent); }
-.story-btn { width: 100%; margin-top: 10px; padding: 8px; font-weight: 600; color: var(--accent); background: #eef3fe; border-color: #c7d6fb; }
 .story-wrap { position: absolute; z-index: 6; top: 12px; left: 12px; width: 384px; max-height: calc(100% - 24px); overflow-y: auto; }
 .story { width: 100%; background: #fff; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 8px 28px #0f172a33; padding: 12px 16px 12px; font-size: 13.5px; }
 .story-head { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }

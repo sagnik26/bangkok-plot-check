@@ -72,7 +72,7 @@ Show the parts in this order:
 2. **Design tabs.** Biggest, More garden and Tower, each with "fits" or "no".
 3. **Key numbers.** Total floor area (large), height and floors, usable area, open space, parking.
 4. **Verdict.** "Passes all N checks", or the reason why the design is not possible.
-5. **Story button:** "How the rules shape this building" opens a six-step story in the 3D view: zone density, road size, setbacks, height from the road, open space and parking, result. Each step gives the rule, the value for this plot, why the rule exists and the clause. The 3D view adds the allowed space at step 3 and the design at step 5.
+5. **Walkthrough** (▶ Tour in the header; opens by itself on the first visit): a six-step story in the 3D view: zone density, road size, setbacks, height from the road, open space and parking, result. Each step gives the rule, the value for this plot, why the rule exists and the clause. The 3D view adds the allowed space at step 3 and the design at step 5.
 6. **Closed sections:** Checklist, Floors, Rules that apply.
 
 ## States
