@@ -29,7 +29,8 @@ function expectSound(data: SolveInput) {
   if (!result.ok) throw new Error(result.reason)
   const plotArea = ringArea(data.plot)
   const [max, open] = result.designs
-  if (open.passes) expect(max.usable).toBeGreaterThanOrEqual(open.usable - 1)
+  for (const other of result.designs.slice(1))
+    if (other.passes) expect(max.usable).toBeGreaterThanOrEqual(other.usable - 1)
   for (const d of result.designs.filter((x) => x.passes)) {
     expect(d.gfa).toBeLessThanOrEqual(7 * plotArea + 0.5)
     expect(d.floors.reduce((s, f) => s + polysArea(f.polys), 0)).toBeCloseTo(d.gfa, 3)
@@ -86,6 +87,13 @@ describe('demo plots', () => {
       })
     }
   }
+})
+
+describe('Maximum area is the largest design', () => {
+  it('on demo plot A with 18 m roads, where the tower search finds more', () => {
+    const base = demoPlot(0)
+    expectSound(input({ plot: base.plot, roads: base.roads.map((r) => ({ ...r, width: 18 })) }))
+  })
 })
 
 describe('plots that are hard', () => {

@@ -86,13 +86,16 @@ export function solve(input: SolveInput): SolveResult {
     return bestDesign(data, shapeAt, 'open', [{ large: false, plateCap }, { large: true, plateCap }])
   }
   let max = bestDesign(data, shapeAt, 'max', [{ large: false }, { large: true }])
-  let open = openFor(max)
+  const tower = bestDesign(data, shapeAt, 'tower', [{ large: true, plateCap: TOWER_PLATE_SHARE * plotArea, minHeight: LARGE.height }])
+  const asMax = (d: Design): Design => ({ ...d, id: 'max', name: max.name })
+  const beats = (d: Design) => d.passes && (!max.passes || d.usable > max.usable + 1)
   // Maximum area must never be smaller than another passing design.
-  for (let i = 0; i < 3 && open.passes && open.usable > max.usable + 1; i++) {
-    max = { ...open, id: 'max', name: max.name }
+  if (beats(tower)) max = asMax(tower)
+  let open = openFor(max)
+  for (let i = 0; i < 3 && beats(open); i++) {
+    max = asMax(open)
     open = openFor(max)
   }
-  const tower = bestDesign(data, shapeAt, 'tower', [{ large: true, plateCap: TOWER_PLATE_SHARE * plotArea, minHeight: LARGE.height }])
 
   const notices: string[] = []
   const whole = pathsArea(floorShape({ ...site, minWidth: 0 }, a.parkingFloor, 1, false))
