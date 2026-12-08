@@ -95,5 +95,5 @@ The first three folders do not import React or three.js.
 
 ## Documents
 
-[PRD.md](PRD.md) · [SPEC.md](SPEC.md) (rules and sources) · [TECH.md](TECH.md) (choices and measurements) · [DESIGN.md](DESIGN.md) · [PLAN.md](PLAN.md)
+[PRD.md](docs/PRD.md) · [SPEC.md](docs/SPEC.md) (rules and sources) · [TECH.md](docs/TECH.md) (choices and measurements) · [DESIGN.md](docs/DESIGN.md) · [PLAN.md](docs/PLAN.md)
 # bangkok-plot-check

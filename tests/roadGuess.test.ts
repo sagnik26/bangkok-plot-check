@@ -3,8 +3,8 @@ import { DEMOS } from '../src/app/demos'
 import { guessRoads } from '../src/site/roadGuess'
 import type { Surroundings } from '../src/site/surroundings'
 import type { LngLat } from '../src/rules/types'
-import a from '../data/surroundings/a.json'
-import c from '../data/surroundings/c.json'
+import a from '../constants/data/surroundings/a.json'
+import c from '../constants/data/surroundings/c.json'
 
 // 1 m in degrees near Bangkok (13.7° N), close enough for a test.
 const M_LAT = 1 / 110_600
