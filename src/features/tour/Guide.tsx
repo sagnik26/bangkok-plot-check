@@ -71,7 +71,7 @@ function useContext(): GuideContext {
 }
 
 export function Guide() {
-  const { guide, set, endGuide, loadDemo, moveTo, plot, drawWarning, useSuggested } = useStore()
+  const { guide, set, endGuide, loadDemo, moveTo, plot, drawWarning, applySuggested } = useStore()
   const c = useContext()
   const step = guide === null ? null : STEPS[guide]
   const [box, setBox] = useState<Box | null>(null)
@@ -102,9 +102,9 @@ export function Guide() {
   useEffect(() => {
     if (fixIn === 0) {
       setFixIn(null)
-      useSuggested()
+      applySuggested()
     }
-  }, [fixIn, useSuggested])
+  }, [fixIn, applySuggested])
 
   // Prepare the page so that the target of the step is visible.
   useEffect(() => {
@@ -142,6 +142,8 @@ export function Guide() {
     return () => cancelAnimationFrame(frame)
   }, [step])
 
+  // Measure the card after each render. setSize runs only when the size changed, so it cannot loop.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const el = card.current
     if (el && (el.offsetWidth !== size.w || el.offsetHeight !== size.h)) setSize({ w: el.offsetWidth, h: el.offsetHeight })
@@ -161,7 +163,7 @@ export function Guide() {
   const last = guide === STEPS.length - 1
   const canNext = step.canNext?.(c) ?? step.kind === 'look'
   const useGreen = () => {
-    useSuggested()
+    applySuggested()
     set({ guide: stepIndex('roads') })
   }
   const hole = box && {
@@ -186,7 +188,7 @@ export function Guide() {
             <br />
             The guide uses the green plot instead{fixIn !== null && fixIn > 0 ? ` in ${fixIn} s` : ''}.
             <div className="guide-warn-actions">
-              <button className="primary" onClick={useSuggested}>Use the green plot now</button>
+              <button className="primary" onClick={applySuggested}>Use the green plot now</button>
               <button onClick={() => useStore.getState().startDrawing()}>Draw again</button>
             </div>
           </div>

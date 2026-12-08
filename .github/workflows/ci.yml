@@ -18,11 +18,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # The import order between the folders in src/ (docs/IMPORT-RULES.md).
-      - name: Import rules
-        run: npm run check:layers
+      - name: Lint
+        run: npm run lint
       - name: Type check
-        run: npx tsc --noEmit
+        run: npm run typecheck
+      # Import order between the folders in src/, and no import cycle (docs/IMPORT-RULES.md).
+      - name: Import rules and cycles
+        run: npm run check:layers
       - name: Tests
         run: npm test
       - name: Build

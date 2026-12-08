@@ -1,9 +1,10 @@
 /**
  * Imports go one way: from the lower layers to the higher layers, never back.
  * A feature never imports another feature. This test reads every import in src/.
+ * It also fails on an import cycle between files.
  * docs/IMPORT-RULES.md explains the rules. CI runs this test (npm run check:layers).
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, normalize, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -58,9 +59,51 @@ function violations(): string[] {
   return found
 }
 
+/** Static imports that stay in the JavaScript. `import type` disappears, so it cannot make a cycle at run time. */
+const STATIC = /^\s*(?:import|export)\s+(?!type\b)(?:[^'"]*?\sfrom\s+)?['"](\.{1,2}\/[^'"?]+)/gm
+
+function resolveFile(from: string, spec: string): string | null {
+  const base = normalize(join(dirname(from), spec))
+  for (const ext of ['', '.ts', '.tsx', '/index.ts', '/index.tsx']) {
+    const f = base + ext
+    if (/\.tsx?$/.test(f) && existsSync(f)) return f
+  }
+  return null
+}
+
+/** Each import cycle between files in src/, as a list of files. */
+function cycles(): string[][] {
+  const graph = new Map<string, string[]>()
+  for (const file of files(SRC)) {
+    const deps = [...readFileSync(file, 'utf8').matchAll(STATIC)]
+      .map((m) => resolveFile(file, m[1]))
+      .filter((f): f is string => f !== null && f.startsWith(SRC))
+    graph.set(file, deps)
+  }
+  const found: string[][] = []
+  const state = new Map<string, 'open' | 'done'>()
+  const path: string[] = []
+  const visit = (f: string) => {
+    state.set(f, 'open')
+    path.push(f)
+    for (const d of graph.get(f) ?? []) {
+      if (state.get(d) === 'open') found.push([...path.slice(path.indexOf(d)), d].map((x) => relative(SRC, x)))
+      else if (!state.has(d)) visit(d)
+    }
+    path.pop()
+    state.set(f, 'done')
+  }
+  for (const f of graph.keys()) if (!state.has(f)) visit(f)
+  return found
+}
+
 describe('layers', () => {
   it('has no import from a higher layer, and no import between features', () => {
     expect(violations()).toEqual([])
+  })
+
+  it('has no import cycle between files', () => {
+    expect(cycles().map((c) => c.join(' → '))).toEqual([])
   })
 
   it('knows every top folder in src/', () => {

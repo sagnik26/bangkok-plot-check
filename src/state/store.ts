@@ -37,7 +37,7 @@ type State = {
   /** Why the guide moved the last corner, if it did. */
   drawWarning: string | null
   /** Use the plot that the guide suggests. */
-  useSuggested: () => void
+  applySuggested: () => void
   /** Search of the map data for roads next to a new plot. */
   roadSearch: 'idle' | 'searching' | 'found' | 'none' | 'failed'
   findRoads: () => Promise<void>
@@ -124,7 +124,7 @@ export const useStore = create<State>()(
   roadSearch: 'idle',
   guide: SHOW_GUIDE ? 0 : null,
   drawWarning: null,
-  useSuggested: () =>
+  applySuggested: () =>
     set((s) => ({
       plot: SUGGESTED, roads: SUGGESTED_ROADS, demo: null, drawing: null, drawWarning: null, design: 'max', roadSearch: 'idle',
       view: s.view === 'map' ? 'split' : s.view, focus: { n: s.focus.n + 1, points: SUGGESTED },

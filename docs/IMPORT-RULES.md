@@ -28,7 +28,17 @@ Imports go in one direction: from a low layer to a high layer. A file never impo
 2. Two folders on the same layer cannot import each other. For example, `designs/` and `site/` stay apart.
 3. Each folder in `features/` is a separate unit. A feature never imports another feature.
 4. Files outside `src/`, for example `constants/data/`, are not part of the rule.
-5. The test reads static imports, dynamic `import()` and `new URL()` paths.
+5. The layer check reads static imports, dynamic `import()` and `new URL()` paths.
+
+## No import cycles
+
+Two files must not import each other, directly or through other files. The layer rule stops cycles between folders. A second check stops cycles between files in the same folder.
+
+- The check follows static imports only. A dynamic `import()` loads later, so it cannot make a cycle at load time.
+- The check ignores `import type`. TypeScript removes it from the JavaScript.
+- A failure gives the cycle, for example `state/solver.ts → state/layout.ts → state/solver.ts`.
+
+To remove a cycle, move the shared part to a third file that both files import.
 
 ## Why
 
@@ -52,4 +62,16 @@ Imports go in one direction: from a low layer to a high layer. A file never impo
 npm run check:layers
 ```
 
-The command runs `tests/layers.test.ts` only. A failure gives the file, the import and the two units, for example `state → features/map`.
+The command runs `tests/layers.test.ts` only: the layer rule and the cycle check. A layer failure gives the file, the import and the two units, for example `state → features/map`.
+
+## Checks in CI
+
+`.github/workflows/ci.yml` runs on each pull request and on each push to `main`:
+
+| Step | Command |
+|---|---|
+| Lint | `npm run lint` (ESLint, no warnings allowed) |
+| Type check | `npm run typecheck` |
+| Import rules and cycles | `npm run check:layers` |
+| Tests | `npm test` |
+| Build | `npx vite build` |
