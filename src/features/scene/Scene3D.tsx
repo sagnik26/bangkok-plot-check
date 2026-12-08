@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSolved } from '../app/solver'
-import { covered } from '../app/layout'
-import { useStore } from '../app/store'
-import { makeFrame, toLocal, type Frame } from '../geometry/project'
-import { centroid, pointInRing } from '../geometry/measure'
-import type { LngLat, Ring } from '../rules/types'
-import { loadSurroundings, type Surroundings } from '../site/surroundings'
+import { useSolved } from '../../state/solver'
+import { covered } from '../../state/layout'
+import { useStore } from '../../state/store'
+import { makeFrame, toLocal, type Frame } from '../../geometry/project'
+import { centroid, pointInRing } from '../../geometry/measure'
+import type { LngLat, Ring } from '../../rules/types'
+import { loadSurroundings, type Surroundings } from '../../site/surroundings'
 import type { ContextData } from './buildMeshes'
 import { createScene, type PlotScene } from './createScene'
-import { PlotGuide } from '../ui/PlotGuide'
+import { PlotGuide } from '../../components/PlotGuide'
 
 const ROAD_WIDTH: Record<string, number> = { motorway: 20, trunk: 18, primary: 16, secondary: 13, tertiary: 10, minor: 6, service: 3.5, track: 3 }
 
 const saved = {
-  a: () => import('../../constants/data/surroundings/a.json'),
-  c: () => import('../../constants/data/surroundings/c.json'),
+  a: () => import('../../../constants/data/surroundings/a.json'),
+  c: () => import('../../../constants/data/surroundings/c.json'),
 }
 
 function toContext(data: Surroundings, frame: Frame, plot: Ring): ContextData {
@@ -40,7 +40,7 @@ export function Scene3D() {
   const [contextState, setContextState] = useState<'loading' | 'ok' | 'failed'>('loading')
   const [attempt, setAttempt] = useState(0)
 
-  const { ring, roads, result, frame, busy, zone } = useSolved()
+  const { ring, roads, result, frame, busy } = useSolved()
   const { design, showEnvelope, showSurroundings, demo, plot, set, type, view, leftOpen, rightOpen, mapCentre, drawing, startDrawing, guide } = useStore()
   const [hover, setHover] = useState<{ text: string; x: number; y: number } | null>(null)
   const side = covered(view, leftOpen, rightOpen, '3d')
@@ -96,6 +96,8 @@ export function Scene3D() {
     return () => {
       cancelled = true
     }
+    // key holds the place: plot, demo and map centre change it only after a move of about 100 m.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, attempt])
 
   useEffect(() => {

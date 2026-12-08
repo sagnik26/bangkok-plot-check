@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
-import { startSolver } from './app/solver'
+import { startSolver } from './state/solver'
 import './app/styles.css'
 
 startSolver()

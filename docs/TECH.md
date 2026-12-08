@@ -60,43 +60,37 @@ gm-assignment/
 ├── assets/images/            design reference screenshots (not in the repo)
 ├── constants/data/           zone shapes, demo plots, saved surroundings
 ├── index.html
-├── src/
-│   ├── main.tsx
-│   ├── app/
-│   │   ├── App.tsx           layout: inputs, map, 3D view, results
-│   │   └── store.ts          inputs only: plot, road edges, building type, options
-│   ├── rules/
-│   │   ├── yor9.ts           every legal figure, with its clause
-│   │   ├── limits.ts         setbacks, height, open space, parking
-│   │   └── types.ts
-│   ├── geometry/
-│   │   ├── project.ts        map coordinates to metres and back
-│   │   ├── floorPolygon.ts   allowed shape at one height
-│   │   └── envelope.ts       stacked floors
-│   ├── designs/
-│   │   ├── generate.ts       maximum area, more open space, tower
-│   │   └── check.ts          independent pass/fail checklist
-│   ├── worker/
-│   │   └── solve.worker.ts   geometry and designs, off the main thread
-│   ├── site/
-│   │   ├── zones.ts          is the whole plot inside ย.9?
-│   │   └── surroundings.ts   load buildings and roads
-│   ├── map/
-│   │   └── PlotMap.tsx       draw the plot, mark road edges
-│   ├── scene/
-│   │   ├── createScene.ts    renderer, camera, controls
-│   │   ├── buildMeshes.ts    allowed space, floors, surroundings
-│   │   └── Scene3D.tsx       thin React wrapper
-│   └── ui/                   rules panel, design cards, checklist, notices
+├── src/                      layers, low to high (IMPORT-RULES.md; tests/layers.test.ts checks the order)
+│   ├── main.tsx              starts the solver and the app
+│   ├── rules/                every legal figure with its clause (yor9.ts), limits, types
+│   ├── geometry/             map coordinates to metres, floor shapes, stacked floors
+│   ├── designs/              the three designs, independent checklist, solve()
+│   ├── site/                 zone check, surroundings, road guess, demo plots
+│   ├── worker/               solve() off the main thread
+│   ├── state/
+│   │   ├── store.ts          inputs only: plot, road edges, building type, options
+│   │   ├── solver.ts         sends the inputs to the worker, keeps the result
+│   │   ├── layout.ts         space that the panels cover
+│   │   └── tour/             tour steps and the corner check (plain TypeScript)
+│   ├── components/           shared parts: Panel, NumberField, PlotGuide, format
+│   ├── features/             one folder per part of the page; no feature imports another
+│   │   ├── inputs/           Your plot panel
+│   │   ├── results/          What you can build panel
+│   │   ├── rules-modal/      Rules table
+│   │   ├── map/              draw the plot, mark road edges
+│   │   ├── scene/            renderer, meshes, thin React wrapper
+│   │   └── tour/             the Tour card and spotlight
+│   └── app/                  App.tsx, name, styles
 └── tests/                    manual rectangle, demo plots, unusual shapes
 ```
 
 | Boundary | Why |
 |---|---|
-| `rules/`, `geometry/`, `designs/` are plain TypeScript | you can test them without a browser view |
+| `rules/`, `geometry/`, `designs/`, `site/` are plain TypeScript | you can test them without a browser view |
 | `yor9.ts` holds every legal figure | you correct a wrong reading in one place |
 | `check.ts` does not use the cut code again | it can find mistakes of the generator |
-| `scene/` only draws | no rule logic hides in the 3D code |
+| `features/scene/` only draws | no rule logic hides in the 3D code |
+| imports go from low layers to high layers only | a change in the UI cannot break the rules or geometry |
 
 ## What we know about WebGPU
 

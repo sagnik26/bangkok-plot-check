@@ -59,8 +59,13 @@ The tool tries many floor counts, parking floor counts and footprint sizes. It b
 | `src/geometry` | projection and floor shapes |
 | `src/designs` | design search, checklist, `solve()` |
 | `src/worker` | runs `solve()` off the main thread |
-| `src/site` | zone check and surroundings |
-| `src/map`, `src/scene`, `src/ui` | map, three.js view, panels |
+| `src/site` | zone check, surroundings, road guess, demo plots |
+| `src/state` | inputs (Zustand), the link to the worker, tour logic |
+| `src/components` | shared UI parts |
+| `src/features` | inputs, results, rules table, map, 3D view, tour |
+| `src/app` | page layout and styles |
+
+Imports go one way: logic → `state` → `components` → `features` → `app`. `tests/layers.test.ts` fails on an import against this order. The same test fails on an import cycle. CI runs lint, the type check, these import checks, the tests and the build on each pull request. [docs/IMPORT-RULES.md](docs/IMPORT-RULES.md) gives the full rules.
 
 The first three folders do not import React or three.js.
 
