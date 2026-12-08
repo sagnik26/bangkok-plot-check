@@ -51,7 +51,7 @@ export const useStore = create<State>((set, get) => ({
   demo: 'a',
   drawing: null,
   design: 'max',
-  view: typeof window !== 'undefined' && window.innerWidth < 1280 ? '3d' : 'split',
+  view: 'split',
   showEnvelope: true,
   showSurroundings: true,
   focus: { n: 1, points: first.ring },
@@ -60,11 +60,16 @@ export const useStore = create<State>((set, get) => ({
     const d = DEMOS.find((x) => x.id === id)!
     set({ plot: d.ring, roads: d.roads, demo: id, drawing: null, design: 'max', focus: { n: get().focus.n + 1, points: d.ring } })
   },
-  startDrawing: () => set((s) => ({ drawing: [], view: s.view === '3d' ? (window.innerWidth < 1280 ? 'map' : 'split') : s.view })),
+  // Drawing needs the map. Split keeps the 3D view visible too.
+  startDrawing: () => set((s) => ({ drawing: [], view: s.view === '3d' ? 'split' : s.view })),
   addPoint: (p) => set((s) => (s.drawing ? { drawing: [...s.drawing, p] } : {})),
   undoPoint: () => set((s) => (s.drawing ? { drawing: s.drawing.slice(0, -1) } : {})),
   finishDrawing: () =>
-    set((s) => (s.drawing && s.drawing.length >= 3 ? { plot: s.drawing, roads: [], demo: null, drawing: null, design: 'max' } : {})),
+    set((s) =>
+      s.drawing && s.drawing.length >= 3
+        ? { plot: s.drawing, roads: [], demo: null, drawing: null, design: 'max', view: s.view === 'map' ? 'split' : s.view }
+        : {},
+    ),
   cancelDrawing: () => set({ drawing: null }),
   clear: () => set({ plot: null, roads: [], demo: null, drawing: null }),
   moveCorner: (i, p) => set((s) => (s.plot ? { plot: s.plot.map((q, k) => (k === i ? p : q)), demo: null } : {})),

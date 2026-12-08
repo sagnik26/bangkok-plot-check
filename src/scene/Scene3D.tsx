@@ -38,7 +38,7 @@ export function Scene3D() {
   const [contextState, setContextState] = useState<'loading' | 'ok' | 'failed'>('loading')
   const [attempt, setAttempt] = useState(0)
 
-  const { ring, roads, result, frame, busy } = useSolved()
+  const { ring, roads, result, frame, busy, zone } = useSolved()
   const { design, showEnvelope, showSurroundings, demo, plot, set } = useStore()
 
   const solved = result?.ok ? result : null
@@ -121,6 +121,19 @@ export function Scene3D() {
   return (
     <div className="scene">
       <div ref={host} className="scene-canvas" aria-label="3D view of the plot, the allowed space and the design" />
+      {!broken && plot && !selected?.floors.length && (
+        <div className="scene-empty">
+          {!roads.length
+            ? 'Click a plot edge that faces a road. The building then shows here.'
+            : zone && zone.status !== 'inside'
+              ? 'The plot must be fully inside a brown ย.9 area.'
+              : result && !result.ok
+                ? result.reason
+                : selected && !selected.passes
+                  ? 'This design is not possible. Select another design card.'
+                  : 'Calculating…'}
+        </div>
+      )}
       {broken && <div className="overlay-note">This browser cannot show 3D. The numbers and checklists are still correct.</div>}
       <div className="scene-tools">
         <button onClick={() => sceneRef.current?.resetView()}>Reset view</button>

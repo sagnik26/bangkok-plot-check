@@ -125,3 +125,4 @@ small.pass { color: var(--pass); } small.fail { color: var(--fail); }
   .views { height: 70vh; flex: none; }
 }
 .loading { display: grid; place-items: center; color: var(--muted); }
+.scene-empty { position: absolute; z-index: 3; top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: 70%; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; text-align: center; box-shadow: 0 2px 8px #0002; }
