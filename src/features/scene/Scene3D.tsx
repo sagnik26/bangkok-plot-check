@@ -113,10 +113,6 @@ export function Scene3D() {
   }, [ready, envelope, selected, type])
 
   useEffect(() => {
-    if (ready) sceneRef.current?.setInset(side.left, side.right)
-  }, [ready, side.left, side.right])
-
-  useEffect(() => {
     if (!ready) return
     const empty = !plot && context?.key.startsWith('map|')
     const place = empty ? makeFrame([mapCentre]) : frame
