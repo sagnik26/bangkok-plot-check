@@ -41,7 +41,7 @@ export function Scene3D() {
   const [attempt, setAttempt] = useState(0)
 
   const { ring, roads, result, frame, busy, zone } = useSolved()
-  const { design, showEnvelope, showSurroundings, demo, plot, set, type, view, leftOpen, rightOpen, mapCentre, drawing, startDrawing } = useStore()
+  const { design, showEnvelope, showSurroundings, demo, plot, set, type, view, leftOpen, rightOpen, mapCentre, drawing, startDrawing, guide } = useStore()
   const [hover, setHover] = useState<{ text: string; x: number; y: number } | null>(null)
   const side = covered(view, leftOpen, rightOpen, '3d')
 
@@ -134,12 +134,12 @@ export function Scene3D() {
   const visible = { left: side.left + 12, right: side.right + 12 }
   const designFails = Boolean(solved && selected && !selected.passes && solved.designs.some((d) => d.passes))
   return (
-    <div className="scene">
+    <div className="scene" data-tour="scene">
       <div ref={host} className="scene-canvas" aria-label="3D view of the plot, the allowed space and the design" />
       {hover && (
         <div className="hover-tip" style={{ left: hover.x + 14, top: hover.y + 14 }}>{hover.text}</div>
       )}
-      {!plot && !drawing && !broken && (
+      {!plot && !drawing && !broken && guide === null && (
         <div className="scene-empty" style={{ left: `calc(50% + ${(side.left - side.right) / 2}px)` }}>
           <div className="guide">
             <strong>No plot yet</strong>
@@ -148,7 +148,7 @@ export function Scene3D() {
           </div>
         </div>
       )}
-      {plot && !broken && !selected?.floors.length && (
+      {plot && guide === null && !broken && !selected?.floors.length && (
         <div className="scene-empty" style={{ left: `calc(50% + ${(side.left - side.right) / 2}px)` }}>
           {designFails ? (
             <div className="guide">

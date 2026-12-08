@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { InputsPanel } from '../ui/InputsPanel'
 import { ResultsPanel } from '../ui/ResultsPanel'
 import { RulesModal } from '../ui/RulesModal'
+import { Guide } from '../guide/Guide'
 import { APP_NAME } from './brand'
 import { useStore, type View } from './store'
 
@@ -16,7 +17,7 @@ const VIEWS: { id: View; label: string }[] = [
 ]
 
 export function App() {
-  const { view, set, leftOpen, rightOpen, rulesOpen } = useStore()
+  const { view, set, leftOpen, rightOpen, rulesOpen, guide } = useStore()
   return (
     <div className="app">
       <header>
@@ -27,7 +28,8 @@ export function App() {
           ))}
         </div>
         <nav className="menu" aria-label="Menu">
-          <button aria-pressed={rulesOpen} aria-haspopup="dialog" onClick={() => set({ rulesOpen: true })}>Rules</button>
+          <button aria-pressed={guide !== null} onClick={() => set({ guide: 0, rulesOpen: false })}>Guide</button>
+          <button aria-pressed={rulesOpen} aria-haspopup="dialog" onClick={() => set({ rulesOpen: true })} data-tour="rules">Rules</button>
         </nav>
       </header>
       <main className={`${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'}`}>
@@ -38,6 +40,7 @@ export function App() {
         <InputsPanel />
         <ResultsPanel />
         <RulesModal />
+        <Guide />
       </main>
     </div>
   )

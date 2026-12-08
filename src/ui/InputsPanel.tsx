@@ -15,9 +15,9 @@ const ASSUMPTIONS: { key: keyof Assumptions; label: string; min: number; max: nu
   { key: 'minWidth', label: 'Narrowest part to build on', min: 4, max: 20, step: 0.5, unit: 'm' },
 ]
 
-function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: React.ReactNode }) {
+function Step({ n, title, done, children, tour }: { n: number; title: string; done: boolean; children: React.ReactNode; tour?: string }) {
   return (
-    <section className="step">
+    <section className="step" data-tour={tour}>
       <h3><b className={done ? 'done' : ''}>{done ? '✓' : n}</b>{title}</h3>
       {children}
     </section>
@@ -31,7 +31,7 @@ export function InputsPanel() {
   const plotOk = Boolean(s.plot && ring && !outlineProblem(ring))
 
   return (
-    <Panel side="left" title="Your plot" open={s.leftOpen} onToggle={() => s.set({ leftOpen: !s.leftOpen })}>
+    <Panel tour="left" side="left" title="Your plot" open={s.leftOpen} onToggle={() => s.set({ leftOpen: !s.leftOpen })}>
       <Step n={1} title="Draw the plot" done={plotOk}>
         {s.drawing ? (
           <>
@@ -49,7 +49,7 @@ export function InputsPanel() {
               <p className="hint">Draw inside a brown area on the map.</p>
             )}
             <div className="row">
-              <button className={s.plot ? '' : 'primary'} onClick={s.startDrawing}>{s.plot ? 'Draw again' : 'Draw a plot'}</button>
+              <button className={s.plot ? '' : 'primary'} onClick={s.startDrawing} data-tour="draw">{s.plot ? 'Draw again' : 'Draw a plot'}</button>
               {s.plot && <button className="ghost" onClick={s.clear}>Clear</button>}
             </div>
             {s.plot && <p className="hint small">Drag a corner to change the shape. Drag a small edge dot to add a corner.</p>}
@@ -57,7 +57,7 @@ export function InputsPanel() {
         )}
       </Step>
 
-      <Step n={2} title="Mark the roads" done={s.roads.length > 0}>
+      <Step n={2} title="Mark the roads" done={s.roads.length > 0} tour="roads">
         {s.roadSearch === 'searching' && !s.roads.length && <p className="hint">Looking for public roads next to the plot in the map data…</p>}
         {s.roadSearch === 'none' && !s.roads.length && <p className="hint warn-text">The map data shows no public road next to the plot. Click the plot edge that faces a road.</p>}
         {s.roadSearch === 'failed' && !s.roads.length && <p className="hint warn-text">The map data did not load. Click the plot edge that faces a road.</p>}
@@ -77,7 +77,7 @@ export function InputsPanel() {
         )}
       </Step>
 
-      <Step n={3} title="Choose the building" done>
+      <Step n={3} title="Choose the building" done tour="building">
         <div className="segmented" role="group" aria-label="Building type">
           <button aria-pressed={s.type === 'condo'} onClick={() => s.set({ type: 'condo' })}>Condo</button>
           <button aria-pressed={s.type === 'office'} onClick={() => s.set({ type: 'office' })}>Office</button>

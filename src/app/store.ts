@@ -28,6 +28,10 @@ type State = {
   mapCentre: LngLat
   /** The rules modal is open. */
   rulesOpen: boolean
+  /** Step of the guide, or null when it is closed. */
+  guide: number | null
+  /** Close the guide and remember it, so that it does not open by itself again. */
+  endGuide: () => void
   /** Search of the map data for roads next to a new plot. */
   roadSearch: 'idle' | 'searching' | 'found' | 'none' | 'failed'
   findRoads: () => Promise<void>
@@ -44,7 +48,7 @@ type State = {
   removeCorner: (i: number) => void
   toggleRoad: (edge: number) => void
   setRoadWidth: (edge: number, width: number) => void
-  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'showEnvelope' | 'showSurroundings' | 'leftOpen' | 'rightOpen' | 'mapCentre' | 'rulesOpen'>>) => void
+  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'showEnvelope' | 'showSurroundings' | 'leftOpen' | 'rightOpen' | 'mapCentre' | 'rulesOpen' | 'guide'>>) => void
   moveTo: (points: LngLat[]) => void
 }
 
@@ -75,19 +79,35 @@ function readSaved(raw: unknown): Partial<Saved> {
   }
 }
 
+export const GUIDE_KEY = 'bpc-guide-done'
+const INPUTS_KEY = 'yor9-inputs'
+
+function stored(key: string): boolean {
+  try {
+    return localStorage.getItem(key) !== null
+  } catch {
+    return true
+  }
+}
+/** The guide opens until the user finishes or skips it, also after a reload. */
+const SHOW_GUIDE = !stored(GUIDE_KEY)
+/** First visit: nothing saved yet. Start on an empty map. */
+const FIRST_VISIT = SHOW_GUIDE && !stored(INPUTS_KEY)
+
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
-  plot: first.ring,
-  roads: first.roads,
+  // The first visit opens on an empty map with the guide. Later visits open on the saved plot or the example.
+  plot: FIRST_VISIT ? null : first.ring,
+  roads: FIRST_VISIT ? [] : first.roads,
   type: 'condo',
   bigUnits: false,
   station: false,
   assumptions: DEFAULT_ASSUMPTIONS,
-  demo: 'a',
+  demo: FIRST_VISIT ? null : 'a',
   drawing: null,
   design: 'max',
-  view: 'split',
+  view: FIRST_VISIT ? 'map' : 'split',
   showEnvelope: true,
   showSurroundings: true,
   leftOpen: true,
@@ -96,6 +116,15 @@ export const useStore = create<State>()(
   mapCentre: first.ring[0],
   rulesOpen: false,
   roadSearch: 'idle',
+  guide: SHOW_GUIDE ? 0 : null,
+  endGuide: () => {
+    try {
+      localStorage.setItem(GUIDE_KEY, '1')
+    } catch {
+      // Private mode: the guide can open again next time.
+    }
+    set({ guide: null })
+  },
 
   loadDemo: (id) => {
     const d = DEMOS.find((x) => x.id === id)!
@@ -167,7 +196,7 @@ export const useStore = create<State>()(
   moveTo: (points) => set((s) => ({ focus: { n: s.focus.n + 1, points } })),
     }),
     {
-      name: 'yor9-inputs',
+      name: INPUTS_KEY,
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => Object.fromEntries(SAVED.map((k) => [k, s[k]])) as Saved,

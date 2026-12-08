@@ -20,7 +20,7 @@ The screenshots belong to their owners, so they are not in the repo.
 
 ## Principles
 
-1. **Result first.** The tool opens on demo plot A with results.
+1. **Learn by doing.** The first visit opens on an empty map with a guide. The user draws a plot in each step.
 2. **The plot is the centre.** Panels do not cover the plot.
 3. **Say what limits the plot.** One plain sentence names the limit rule.
 4. **Show each rule in 3D.** A change of an input visibly changes the shape.
@@ -32,11 +32,34 @@ The screenshots belong to their owners, so they are not in the repo.
 Changed on 8 Dec 2026 after user feedback: the first layout had fixed side columns and too many controls.
 
 - The map and the 3D view fill the screen under a thin header.
-- The header has the name, the view switch (Map, Map + 3D, 3D) and a **Rules** menu item. Rules opens a modal with each rule, the value for the current plot, the reason and the clause.
+- The header has the name, the view switch (Map, Map + 3D, 3D), and the **Guide** and **Rules** menu items. Rules opens a modal with each rule, the value for the current plot, the reason and the clause.
 - "Your plot" floats at the left. "What you can build" floats at the right.
 - Each panel collapses to a small button.
 - The map and the 3D camera move their centre to the part that the panels do not cover.
 - Below 1280 px, Map + 3D shows the map above the 3D view.
+
+## Guide
+
+Added on 8 Dec 2026. The guide opens on the first visit and after each reload until the user finishes or skips it. **Guide** in the header opens it again.
+
+- A dark layer covers the page, with a hole over the real control of the step. A card sits next to the hole.
+- "Do" steps wait for the action. "Look" steps have Next. Each step has Back and Skip guide.
+- The welcome card offers: Start the guide, Show me an example (opens example plot A at "Read the result"), and Skip.
+
+| # | Step | Target | Moves on when |
+|---|---|---|---|
+| 1 | Find zone ย.9 | map, zoomed out to show the zone edge | Next |
+| 2 | Start a plot | Draw a plot button; a green dashed area shows a plot that works | the user clicks Draw (or Next with a usable plot) |
+| 3 | Click each corner | map | a usable plot inside ย.9 is finished |
+| 4 | Check the roads | road fields | Next, when one road or more is marked |
+| 5 | Choose the building | Condo or Office | Next |
+| 6 | Read the result | results panel | Next |
+| 7 | Look at it in 3D | 3D view | Next |
+| 8 | Check each rule | checklist (opened) | Next |
+| 9 | All rules in one place | Rules in the header | Next |
+| 10 | Try changes | inputs panel | Finish |
+
+If the plot in step 3 cannot be used, the card shows the reason. After 4 seconds the guide replaces the plot with the green area and goes on. The user can click "Use the green area now" or "Draw again".
 
 ## Inputs panel
 
