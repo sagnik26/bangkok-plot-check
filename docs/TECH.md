@@ -60,7 +60,7 @@ gm-assignment/
 ├── assets/images/            design reference screenshots (not in the repo)
 ├── constants/data/           zone shapes, demo plots, saved surroundings
 ├── index.html
-├── src/                      layers, low to high (tests/layers.test.ts checks the order)
+├── src/                      layers, low to high (IMPORT-RULES.md; tests/layers.test.ts checks the order)
 │   ├── main.tsx              starts the solver and the app
 │   ├── rules/                every legal figure with its clause (yor9.ts), limits, types
 │   ├── geometry/             map coordinates to metres, floor shapes, stacked floors
