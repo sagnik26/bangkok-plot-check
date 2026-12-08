@@ -51,8 +51,10 @@ export function App() {
           {VIEWS.map((v) => (
             <button key={v.id} aria-pressed={view === v.id} onClick={() => set({ view: v.id })}>{v.label}</button>
           ))}
+          {/* A floating menu beside the view switch chooses the Map + 3D layout. It takes no room on the map.
+              Narrow screens always stack. */}
           {view === 'split' && !narrow && (
-            <span className="layout-switch" role="group" aria-label="Map + 3D layout">
+            <span className="layout-menu" role="group" aria-label="Map + 3D layout">
               <button aria-pressed={!stacked} onClick={() => setLayout(false)} aria-label="Side by side" title="Side by side: map on the left, 3D on the right">
                 <svg viewBox="0 0 16 16" aria-hidden><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" /><line x1="8" y1="2.5" x2="8" y2="13.5" /></svg>
               </button>
