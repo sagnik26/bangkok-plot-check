@@ -1,7 +1,7 @@
 :root {
   --bg: #f7f8fa; --panel: #fff; --text: #111827; --muted: #4b5563; --line: #e5e7eb;
   --accent: #1d4ed8; --road: #b45309; --pass: #15803d; --fail: #b91c1c;
-  --floor: #60a5fa; --parking: #9ca3af;
+  --floor: #2f8cff; --office: #6b6bff; --parking: #9ca3af;
   --left: 300px; --right: 350px; --gap: 12px;
 }
 * { box-sizing: border-box; }
@@ -151,6 +151,13 @@ dl.numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margi
 .scene-status { position: absolute; top: 10px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; font-size: 12.5px; }
 .scene-status span { background: #fff; border-radius: 6px; padding: 3px 8px; box-shadow: 0 1px 3px #0002; }
 .scene-empty { position: absolute; z-index: 3; top: 45%; transform: translate(-50%, -50%); max-width: 300px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; text-align: center; box-shadow: 0 4px 14px #0002; }
+.design-label { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; visibility: hidden; will-change: transform; }
+.design-label-pill { position: absolute; left: 0; bottom: 12px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 6px 12px 5px; border-radius: 999px; background: linear-gradient(135deg, #2f8cff, #6b6bff); color: #fff; white-space: nowrap; box-shadow: 0 6px 18px #2f5cff55, 0 0 0 2px #fff; animation: label-float 2.4s ease-in-out infinite; }
+.design-label-pill::after { content: ''; position: absolute; bottom: -7px; left: 50%; width: 12px; height: 12px; background: #4a7cff; transform: translateX(-50%) rotate(45deg); border-radius: 2px; box-shadow: 2px 2px 0 #fff; z-index: -1; }
+.design-label-pill strong { font-size: 13px; letter-spacing: .02em; line-height: 1.2; }
+.design-label-pill span { font-size: 11px; opacity: .9; line-height: 1.2; }
+@keyframes label-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@media (prefers-reduced-motion: reduce) { .design-label-pill { animation: none; } }
 .hover-tip { position: absolute; z-index: 7; max-width: 260px; pointer-events: none; background: #111827ee; color: #fff; font-size: 12.5px; padding: 5px 9px; border-radius: 6px; }
 .overlay-note { position: absolute; z-index: 4; left: 50%; bottom: 60px; transform: translateX(-50%); max-width: 420px; background: #111827e6; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
 .draw-note { position: absolute; z-index: 4; top: 10px; left: 50%; transform: translateX(-50%); background: #111827e6; color: #fff; padding: 7px 12px; border-radius: 8px; font-size: 13px; white-space: nowrap; }

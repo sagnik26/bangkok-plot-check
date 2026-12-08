@@ -6,6 +6,8 @@ import { abs, float, length, mix, pass, screenUV, smoothstep, uniform, vec2 } fr
 import type { Floor, RoadEdge, Ring } from '../../rules/types'
 import { buildDesign, buildEnvelope, buildSite } from './buildMeshes'
 import { buildContext, type ContextData } from './buildSurroundings'
+import { signedArea } from './cityStyle'
+import { centroid } from '../../geometry/measure'
 
 export type SceneStats = { backend: string; calls: number; triangles: number; geometries: number }
 
@@ -53,7 +55,24 @@ export async function createScene(host: HTMLElement) {
   const focus = smoothstep(0.17, 0.62, abs(screenUV.y.sub(0.52))).mul(tilt)
   const vignette = float(1).sub(smoothstep(0.45, 1.1, length(screenUV.sub(0.5).mul(vec2(aspect, 1)))).mul(0.16).mul(tilt))
   pipeline.outputNode = mix(sharp, blurred, focus).mul(vignette)
-  const draw = () => pipeline.render()
+  // The "Your building" label: an HTML element placed over the roof of the design after each frame.
+  let label: HTMLElement | null = null
+  let anchor: THREE.Vector3 | null = null
+  const projected = new THREE.Vector3()
+  const placeLabel = () => {
+    if (!label) return
+    const show = anchor && groups.design.visible
+    if (show) projected.copy(anchor!).project(camera)
+    const { clientWidth: w, clientHeight: h } = host
+    const x = ((projected.x + 1) / 2) * w, y = ((1 - projected.y) / 2) * h
+    const inside = show && projected.z < 1 && x > 0 && x < w && y > 0 && y < h
+    label.style.visibility = inside ? 'visible' : 'hidden'
+    if (inside) label.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
+  }
+  const draw = () => {
+    pipeline.render()
+    placeLabel()
+  }
 
   let queued = false
   const render = () => {
@@ -86,8 +105,8 @@ export async function createScene(host: HTMLElement) {
   const resetView = () => {
     const span = Math.max(size * 1.5, height * 1.9, 80)
     controls.target.set(0, Math.min(height * 0.35, 60), 0)
-    // The narrow lens needs more distance to show the same width.
-    const far = span * (Math.tan((38 * Math.PI) / 360) / Math.tan((LENS * Math.PI) / 360))
+    // The narrow lens needs more distance to show the same width. 1.3 shows more of the surroundings, as before the lens change.
+    const far = 1.3 * span * (Math.tan((38 * Math.PI) / 360) / Math.tan((LENS * Math.PI) / 360))
     camera.position.set(far * 0.85, far * 0.85, far * 1.15)
     controls.update()
     render()
@@ -149,6 +168,11 @@ export async function createScene(host: HTMLElement) {
       replace(groups.envelope, floors ? buildEnvelope(floors) : [])
     },
     setDesign(floors: Floor[] | null, use?: string) {
+      // The label sits 3 m above the middle of the largest part of the top floor.
+      const top = floors?.[floors.length - 1]
+      const part = top?.polys.reduce((a, b) => (b.outer.length && Math.abs(signedArea(b.outer)) > Math.abs(signedArea(a.outer)) ? b : a))
+      const middle = part ? centroid(part.outer) : null
+      anchor = top && middle ? new THREE.Vector3(middle.x, top.top + 3, -middle.y) : null
       height = floors?.length ? floors[floors.length - 1].top : 20
       replace(groups.design, floors ? buildDesign(floors, use) : [])
     },
@@ -162,6 +186,11 @@ export async function createScene(host: HTMLElement) {
       render()
     },
     resetView,
+    /** The element to place over the roof of the design. */
+    setLabel(element: HTMLElement | null) {
+      label = element
+      placeLabel()
+    },
     setHover(callback: typeof onHover) {
       onHover = callback
     },
