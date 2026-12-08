@@ -3,6 +3,7 @@ import { clampSplit, savedSplit, SplitHandle } from './SplitHandle'
 import { useNarrow, useStacked } from '../state/layout'
 import { InputsPanel } from '../features/inputs/InputsPanel'
 import { ResultsPanel } from '../features/results/ResultsPanel'
+import { SectionView } from '../features/section/SectionView'
 import { RulesModal } from '../features/rules-modal/RulesModal'
 import { Guide } from '../features/tour/Guide'
 import { APP_NAME } from './brand'
@@ -16,6 +17,7 @@ const VIEWS: { id: View; label: string }[] = [
   { id: 'map', label: 'Map' },
   { id: 'split', label: 'Map + 3D' },
   { id: '3d', label: '3D' },
+  { id: 'section', label: 'Section' },
 ]
 
 export function App() {
@@ -71,6 +73,7 @@ export function App() {
           <Suspense fallback={<div className="map loading">Loading the map…</div>}><PlotMap /></Suspense>
           <Suspense fallback={<div className="scene loading">Loading 3D…</div>}><Scene3D /></Suspense>
           {view === 'split' && <SplitHandle split={split} onChange={setSplit} />}
+          {view === 'section' && <SectionView />}
         </section>
         <InputsPanel />
         <ResultsPanel />

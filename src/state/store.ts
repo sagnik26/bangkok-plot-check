@@ -7,7 +7,7 @@ import { DEMOS, type DemoId } from '../site/demos'
 import { checkCorner, SUGGESTED, SUGGESTED_ROADS } from './tour/area'
 import { STEPS } from './tour/steps'
 
-export type View = 'split' | 'map' | '3d'
+export type View = 'split' | 'map' | '3d' | 'section'
 
 type State = {
   plot: LngLat[] | null
@@ -165,7 +165,7 @@ export const useStore = create<State>()(
     set({ roadSearch: 'idle', lastFix: null, plot: d.ring, roads: d.roads, demo: id, drawing: null, design: 'max', focus: { n: get().focus.n + 1, points: d.ring } })
   },
   // Drawing needs the map. Split keeps the 3D view visible too.
-  startDrawing: () => set((s) => ({ drawing: [], drawWarning: null, rulesOpen: false, view: s.view === '3d' ? 'split' : s.view })),
+  startDrawing: () => set((s) => ({ drawing: [], drawWarning: null, rulesOpen: false, view: s.view === '3d' || s.view === 'section' ? 'split' : s.view })),
   addPoint: (p) =>
     set((s) => {
       if (!s.drawing) return {}
