@@ -1,16 +1,17 @@
 import { useRef } from 'react'
+import { isStacked as stacked } from '../state/layout'
 
 // Side by side, the bar must stay clear of the floating panels, or the user cannot grab it again.
 const LIMITS = { sideBySide: [0.3, 0.7], stacked: [0.2, 0.8] } as const
 export const SPLIT_KEY = 'bpc-split'
-const STACKED = '(max-width: 1279px)' // same as the media query in styles.css
-
-const stacked = () => window.matchMedia(STACKED).matches
 const limits = () => LIMITS[stacked() ? 'stacked' : 'sideBySide']
 const clamp = (v: number) => {
   const [min, max] = limits()
   return Math.min(max, Math.max(min, v))
 }
+
+/** Keep a split inside the limits of the current layout. */
+export const clampSplit = (v: number) => clamp(v)
 
 export function savedSplit(): number {
   const v = Number(localStorage.getItem(SPLIT_KEY))
@@ -22,6 +23,7 @@ export function savedSplit(): number {
  * Drag it, or focus it and use the arrow keys. Double-click resets it to the middle.
  */
 export function SplitHandle({ split, onChange }: { split: number; onChange: (split: number) => void }) {
+  // Read at each event: the layout can change between two drags.
   const ref = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
   const save = (v: number) => {
