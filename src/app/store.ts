@@ -19,6 +19,8 @@ type State = {
   view: View
   showEnvelope: boolean
   showSurroundings: boolean
+  leftOpen: boolean
+  rightOpen: boolean
   /** Ask the map to move. n changes for each request. */
   focus: { n: number; points: LngLat[] }
 
@@ -34,7 +36,7 @@ type State = {
   removeCorner: (i: number) => void
   toggleRoad: (edge: number) => void
   setRoadWidth: (edge: number, width: number) => void
-  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'showEnvelope' | 'showSurroundings'>>) => void
+  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'showEnvelope' | 'showSurroundings' | 'leftOpen' | 'rightOpen'>>) => void
   moveTo: (points: LngLat[]) => void
 }
 
@@ -54,6 +56,8 @@ export const useStore = create<State>((set, get) => ({
   view: 'split',
   showEnvelope: true,
   showSurroundings: true,
+  leftOpen: true,
+  rightOpen: true,
   focus: { n: 1, points: first.ring },
 
   loadDemo: (id) => {

@@ -2,6 +2,7 @@ import { Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl, type Ge
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
+import { covered } from '../app/layout'
 import { useStore } from '../app/store'
 import { makeFrame, toLocal } from '../geometry/project'
 import { dist, ringArea } from '../geometry/measure'
@@ -46,7 +47,12 @@ function addLayers(map: MapLibre) {
 
 function fit(map: MapLibre, points: LngLat[], animate: boolean) {
   const lng = points.map((p) => p[0]), lat = points.map((p) => p[1])
-  map.fitBounds([[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]], { padding: 90, maxZoom: 18, animate, duration: 800 })
+  const s = useStore.getState()
+  const side = covered(s.view, s.leftOpen, s.rightOpen, 'map')
+  const padding = { top: 70, bottom: 60, left: 60 + side.left, right: 60 + side.right }
+  const canvas = map.getCanvas()
+  if (padding.left + padding.right > canvas.clientWidth - 80) padding.left = padding.right = 40
+  map.fitBounds([[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]], { padding, maxZoom: 18, animate, duration: 800 })
 }
 
 export function PlotMap() {
@@ -202,7 +208,7 @@ export function PlotMap() {
       <div ref={element} className="map-canvas" />
       {failed && <div className="overlay-note">The map did not load. Check the connection, then reload the page.</div>}
       {drawing && (
-        <div className="overlay-note top">
+        <div className="draw-note">
           {drawing.length < 3 ? 'Click to add each corner.' : 'Click the first corner or double-click to finish.'} Backspace removes a corner. Escape cancels.
         </div>
       )}

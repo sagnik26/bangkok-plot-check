@@ -4,100 +4,96 @@ import { outlineProblem, ringArea } from '../geometry/measure'
 import { DEFAULT_ASSUMPTIONS } from '../rules/yor9'
 import type { Assumptions } from '../rules/types'
 import { NumberField } from './NumberField'
+import { Panel } from './Panel'
 import { area } from './format'
 
 const ASSUMPTIONS: { key: keyof Assumptions; label: string; min: number; max: number; step: number; unit: string }[] = [
   { key: 'condoFloor', label: 'Condo floor height', min: 2.6, max: 6, step: 0.1, unit: 'm' },
   { key: 'officeFloor', label: 'Office floor height', min: 3, max: 6, step: 0.1, unit: 'm' },
   { key: 'parkingFloor', label: 'Parking floor height', min: 2.4, max: 5, step: 0.1, unit: 'm' },
-  { key: 'parkingSpaceArea', label: 'Area for each space', min: 20, max: 50, step: 1, unit: 'm²' },
-  { key: 'minWidth', label: 'Narrowest buildable part', min: 4, max: 20, step: 0.5, unit: 'm' },
+  { key: 'parkingSpaceArea', label: 'Area per parking space', min: 20, max: 50, step: 1, unit: 'm²' },
+  { key: 'minWidth', label: 'Narrowest part to build on', min: 4, max: 20, step: 0.5, unit: 'm' },
 ]
+
+function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: React.ReactNode }) {
+  return (
+    <section className="step">
+      <h3><b className={done ? 'done' : ''}>{done ? '✓' : n}</b>{title}</h3>
+      {children}
+    </section>
+  )
+}
 
 export function InputsPanel() {
   const s = useStore()
   const { ring, zone } = useSolved()
   const changed = ASSUMPTIONS.some((a) => s.assumptions[a.key] !== DEFAULT_ASSUMPTIONS[a.key])
+  const plotOk = Boolean(s.plot && ring && !outlineProblem(ring))
 
   return (
-    <aside className="inputs" aria-label="Inputs">
-      <section>
-        <h2><b>1</b> Plot</h2>
-        <div className="row">
-          {s.drawing ? (
-            <>
+    <Panel side="left" title="Your plot" open={s.leftOpen} onToggle={() => s.set({ leftOpen: !s.leftOpen })}>
+      <Step n={1} title="Draw the plot" done={plotOk}>
+        {s.drawing ? (
+          <>
+            <p className="hint">Click the map at each corner. Click the first corner to finish.</p>
+            <div className="row">
               <button className="primary" disabled={s.drawing.length < 3} onClick={s.finishDrawing}>Finish</button>
               <button onClick={s.cancelDrawing}>Cancel</button>
-            </>
-          ) : (
-            <>
-              <button className="primary" onClick={s.startDrawing}>Draw a plot</button>
-              <button disabled={!s.plot} onClick={s.clear}>Clear</button>
-            </>
-          )}
-        </div>
-        {s.plot && ring ? (
-          <dl className="facts">
-            <div><dt>Area</dt><dd>{outlineProblem(ring) ? '—' : area(ringArea(ring))}</dd></div>
-            <div><dt>Zone</dt><dd>{zone ? (zone.status === 'outside' ? 'not ย.9' : zone.name) : '—'}</dd></div>
-            <div><dt>Corners</dt><dd>{s.plot.length}</dd></div>
-          </dl>
+            </div>
+          </>
         ) : (
-          <p className="hint">Draw a plot in a brown ย.9 area, or open a demo plot.</p>
+          <>
+            {plotOk && ring ? (
+              <p className="summary">{area(ringArea(ring))} · {zone?.status === 'inside' ? zone.name : zone?.status === 'partial' ? 'crosses the ย.9 edge' : 'outside ย.9'}</p>
+            ) : (
+              <p className="hint">Draw inside a brown area on the map.</p>
+            )}
+            <div className="row">
+              <button className={s.plot ? '' : 'primary'} onClick={s.startDrawing}>{s.plot ? 'Draw again' : 'Draw a plot'}</button>
+              {s.plot && <button className="ghost" onClick={s.clear}>Clear</button>}
+            </div>
+            {s.plot && <p className="hint small">Drag a corner to change the shape.</p>}
+          </>
         )}
-        {s.plot && !s.drawing && <p className="hint">Drag a corner to move it. Drag a small dot to add one. Right-click a corner to remove it.</p>}
-      </section>
+      </Step>
 
-      <section>
-        <h2><b>2</b> Roads</h2>
-        <p className="hint">Click each edge on the map that faces a public road.</p>
-        {s.plot && (
-          <div className="edge-buttons" role="group" aria-label="Road edges">
-            {s.plot.map((_, i) => (
-              <button key={i} aria-pressed={s.roads.some((r) => r.edge === i)} onClick={() => s.toggleRoad(i)} aria-label={`Edge ${i + 1} faces a road`}>
-                {i + 1}
-              </button>
-            ))}
-          </div>
-        )}
+      <Step n={2} title="Mark the roads" done={s.roads.length > 0}>
+        {!s.roads.length && <p className="hint">Click each plot edge on the map that faces a road.</p>}
         {s.roads.map((r, i) => (
           <div className="road" key={r.edge}>
-            <NumberField label={`Road ${i + 1} width, edge ${r.edge + 1}`} value={r.width} min={3} max={100} step={0.5} unit="m" onChange={(v) => s.setRoadWidth(r.edge, v)} />
-            <button onClick={() => s.toggleRoad(r.edge)} aria-label={`Remove road ${i + 1}`}>✕</button>
+            <NumberField label={`Road ${i + 1} width`} value={r.width} min={3} max={100} step={0.5} unit="m" onChange={(v) => s.setRoadWidth(r.edge, v)} />
+            <button className="ghost" onClick={() => s.toggleRoad(r.edge)} aria-label={`Remove road ${i + 1}`} title="Remove">✕</button>
           </div>
         ))}
-        {s.demo && <p className="hint">Demo road widths are assumptions. Edges come from OpenStreetMap.</p>}
-      </section>
+        {s.roads.length > 0 && <p className="hint small">Click another edge to add a road.{s.demo ? ' Example widths are estimates.' : ''}</p>}
+      </Step>
 
-      <section>
-        <h2><b>3</b> Building type</h2>
+      <Step n={3} title="Choose the building" done>
         <div className="segmented" role="group" aria-label="Building type">
-          <button aria-pressed={s.type === 'condo'} onClick={() => s.set({ type: 'condo' })}>Condominium</button>
+          <button aria-pressed={s.type === 'condo'} onClick={() => s.set({ type: 'condo' })}>Condo</button>
           <button aria-pressed={s.type === 'office'} onClick={() => s.set({ type: 'office' })}>Office</button>
         </div>
-      </section>
+      </Step>
 
-      <section>
-        <h2><b>4</b> Options</h2>
+      <details className="more">
+        <summary>More options{changed ? ' (changed)' : ''}</summary>
         {s.type === 'condo' ? (
           <label className="check">
             <input type="checkbox" checked={s.bigUnits} onChange={(e) => s.set({ bigUnits: e.target.checked })} />
-            Units are 60 m² or larger (more parking)
+            Units of 60 m² or larger (need more parking)
           </label>
         ) : (
           <label className="check">
             <input type="checkbox" checked={s.station} onChange={(e) => s.set({ station: e.target.checked })} />
-            A rail station is within 500 m
+            Rail station within 500 m (allows a larger office)
           </label>
         )}
-        <details>
-          <summary>Assumptions{changed ? ' (changed)' : ''}</summary>
-          {ASSUMPTIONS.map((a) => (
-            <NumberField key={a.key} label={a.label} min={a.min} max={a.max} step={a.step} unit={a.unit} value={s.assumptions[a.key]} onChange={(v) => s.set({ assumptions: { ...s.assumptions, [a.key]: v } })} />
-          ))}
-          {changed && <button onClick={() => s.set({ assumptions: DEFAULT_ASSUMPTIONS })}>Reset</button>}
-        </details>
-      </section>
-    </aside>
+        <p className="hint small">Assumptions, not law:</p>
+        {ASSUMPTIONS.map((a) => (
+          <NumberField key={a.key} label={a.label} min={a.min} max={a.max} step={a.step} unit={a.unit} value={s.assumptions[a.key]} onChange={(v) => s.set({ assumptions: { ...s.assumptions, [a.key]: v } })} />
+        ))}
+        {changed && <button className="ghost" onClick={() => s.set({ assumptions: DEFAULT_ASSUMPTIONS })}>Reset assumptions</button>}
+      </details>
+    </Panel>
   )
 }

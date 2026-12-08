@@ -43,11 +43,18 @@ function prism(poly: Poly, bottom: number, top: number): THREE.BufferGeometry {
   return g
 }
 
-function merged(parts: THREE.BufferGeometry[], material: THREE.Material): THREE.Mesh[] {
+function merged(parts: THREE.BufferGeometry[], material: THREE.Material, userData: Record<string, unknown> = {}): THREE.Mesh[] {
   if (!parts.length) return []
   const geometry = mergeGeometries(parts)
   parts.forEach((p) => p.dispose())
-  return [new THREE.Mesh(geometry, material)]
+  const mesh = new THREE.Mesh(geometry, material)
+  mesh.userData = userData
+  return [mesh]
+}
+
+const tip = <T extends THREE.Object3D>(object: T, text: string): T => {
+  object.userData = { tip: text }
+  return object
 }
 
 function segments(points: number[], material: THREE.LineBasicMaterial): THREE.LineSegments[] {
@@ -80,9 +87,13 @@ function strip(a: Pt, b: Pt, width: number, offset: number, y: number): THREE.Bu
 export function buildContext(data: ContextData): THREE.Object3D[] {
   const blocks = data.buildings.map((b) => prism(b.poly, 0, b.height))
   const roads = data.roads.flatMap((r) => r.line.slice(1).map((b, i) => strip(r.line[i], b, r.width, 0, -0.15)))
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(320, 64).rotateX(-Math.PI / 2), lambert(0xe6e8ec))
+  const ground = tip(new THREE.Mesh(new THREE.CircleGeometry(320, 64).rotateX(-Math.PI / 2), lambert(0xe6e8ec)), 'Ground around the plot')
   ground.position.y = -0.4
-  return [ground, ...merged(blocks, materials.context), ...merged(roads, materials.contextRoad)]
+  return [
+    ground,
+    ...merged(blocks, materials.context, { tip: 'Existing building (OpenStreetMap; height is often an estimate)' }),
+    ...merged(roads, materials.contextRoad, { tip: 'Existing road (OpenStreetMap; width is an estimate)' }),
+  ]
 }
 
 export function buildSite(ring: Ring, roads: RoadEdge[]): THREE.Object3D[] {
@@ -106,8 +117,8 @@ export function buildSite(ring: Ring, roads: RoadEdge[]): THREE.Object3D[] {
   const border: number[] = []
   outline(border, ring, 0.3)
   return [
-    new THREE.Mesh(ground, materials.plot),
-    ...merged(roadStrips, materials.road),
+    tip(new THREE.Mesh(ground, materials.plot), 'Your plot: the green part outside the building is open space'),
+    ...merged(roadStrips, materials.road, { tip: 'Road that you marked, drawn at the width that you entered' }),
     ...segments(border, lines.plot),
     ...segments(roadLines, lines.road),
   ]
@@ -132,18 +143,23 @@ export function buildEnvelope(floors: Floor[]): THREE.Object3D[] {
   if (!walls.length) return []
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(walls, 3))
-  return [new THREE.Mesh(g, materials.envelope), ...segments(edges, lines.envelope)]
+  const space = tip(new THREE.Mesh(g, materials.envelope), 'Allowed space: the building must stay inside this blue shape (setbacks and height rules)')
+  return [space, ...segments(edges, lines.envelope)]
 }
 
-export function buildDesign(floors: Floor[]): THREE.Object3D[] {
-  const use: THREE.BufferGeometry[] = []
+export function buildDesign(floors: Floor[], use = 'Usable floor'): THREE.Object3D[] {
+  const uses: THREE.BufferGeometry[] = []
   const parking: THREE.BufferGeometry[] = []
   const edges: number[] = []
   for (const f of floors)
     for (const poly of f.polys) {
       // A small gap lets the user count the floors.
-      ;(f.parking ? parking : use).push(prism(poly, f.bottom + 0.05, f.top - 0.3))
+      ;(f.parking ? parking : uses).push(prism(poly, f.bottom + 0.05, f.top - 0.3))
       for (const ring of [poly.outer, ...poly.holes]) outline(edges, ring, f.top - 0.29)
     }
-  return [...merged(use, materials.floor), ...merged(parking, materials.parking), ...segments(edges, lines.design)]
+  return [
+    ...merged(uses, materials.floor, { floors: floors.filter((f) => !f.parking), use }),
+    ...merged(parking, materials.parking, { floors: floors.filter((f) => f.parking), use: 'Parking floor (counts in floor area and height)' }),
+    ...segments(edges, lines.design),
+  ]
 }

@@ -1,21 +1,21 @@
-import { useState } from 'react'
 import { useSolved } from '../app/solver'
 import { useStore } from '../app/store'
 import type { Design } from '../rules/types'
+import { Panel } from './Panel'
 import { area, metres } from './format'
+
+const SHORT: Record<string, string> = { max: 'Biggest', open: 'More garden', tower: 'Tower' }
 
 function Numbers({ d, plotArea }: { d: Design; plotArea: number }) {
   const parking = d.floors.filter((f) => f.parking).length
   return (
     <div className="numbers">
-      <p className="key">{area(d.gfa)}<span>total floor area · FAR {(d.gfa / plotArea).toFixed(2)}</span></p>
+      <p className="key">{area(d.gfa)}<span>total floor area</span></p>
       <dl>
-        <div><dt>Usable (without parking)</dt><dd>{area(d.usable)}</dd></div>
-        <div><dt>Floors</dt><dd>{d.floors.length} ({parking} parking)</dd></div>
-        <div><dt>Height</dt><dd>{metres(d.height)}</dd></div>
-        <div><dt>Largest floor</dt><dd>{area(d.footprint)}</dd></div>
-        <div><dt>Open space</dt><dd>{area(d.openSpace)} ({Math.round((d.openSpace / plotArea) * 100)}%)</dd></div>
-        <div><dt>Parking spaces</dt><dd>{d.spaces}</dd></div>
+        <div><dt>Height</dt><dd>{metres(d.height)} · {d.floors.length} floors</dd></div>
+        <div><dt>Usable area</dt><dd>{area(d.usable)}</dd></div>
+        <div><dt>Open space</dt><dd>{Math.round((d.openSpace / plotArea) * 100)}% of plot</dd></div>
+        <div><dt>Parking</dt><dd>{d.spaces} cars · {parking} floor{parking === 1 ? '' : 's'}</dd></div>
       </dl>
     </div>
   )
@@ -23,88 +23,94 @@ function Numbers({ d, plotArea }: { d: Design; plotArea: number }) {
 
 export function ResultsPanel() {
   const { result, zone, busy } = useSolved()
-  const { design, plot, set, moveTo } = useStore()
-  const [tab, setTab] = useState<'checks' | 'rules' | 'floors'>('checks')
+  const { design, plot, set, moveTo, rightOpen } = useStore()
+  const toggle = () => set({ rightOpen: !rightOpen })
 
   const message = (title: string, text: string, action?: React.ReactNode) => (
-    <aside className="results" aria-label="Results">
+    <Panel side="right" title="What you can build" open={rightOpen} onToggle={toggle}>
       <div className="message" role="status">
-        <h2>{title}</h2>
+        <h3>{title}</h3>
         <p>{text}</p>
         {action}
       </div>
-    </aside>
+    </Panel>
   )
 
-  if (!plot) return message('No plot yet', 'Draw a plot in a brown ย.9 area, or open a demo plot.')
+  if (!plot) return message('No plot yet', 'Draw a plot, or open an example at the top.')
   if (zone?.status === 'outside')
-    return message('Outside ย.9', 'This tool covers zone ย.9 only, so it shows no results here.',
+    return message('Outside zone ย.9', 'This tool covers the brown ย.9 areas only.',
       <button className="primary" onClick={() => moveTo([zone.nearest, zone.nearest])}>Go to the nearest ย.9 area</button>)
   if (zone?.status === 'partial')
-    return message('The plot crosses the zone boundary', `A part of this plot is outside ${zone.name}. The tool shows results only for a plot that is fully inside ย.9.`)
-  if (!result) return message('Calculating…', 'The tool is calculating the allowed space and the designs.')
-  if (!result.ok) return message('No result yet', result.reason)
+    return message('The plot crosses the zone edge', `Part of the plot is outside ${zone.name}. Keep the whole plot inside the brown area.`)
+  if (!result) return message('Calculating…', 'One moment.')
+  if (!result.ok) return message('Almost there', result.reason)
 
   const selected = result.designs.find((d) => d.id === design)!
-  const failed = selected.checks.filter((c) => c.pass === false).length
-  const passing = result.designs.filter((d) => d.passes).length
+  const decided = selected.checks.filter((c) => c.pass !== null)
+  const failed = decided.filter((c) => c.pass === false)
 
   return (
-    <aside className={`results ${busy ? 'stale' : ''}`} aria-label="Results">
-      <div className="limit"><strong>What limits this plot</strong><p>{result.limit}</p></div>
-      {zone?.status === 'inside' && /ย\.9-4$/.test(zone.name) && (
-        <p className="notice">Official map data shows FAR 6 for ย.9-4. The legal text says 7. This tool uses 7. Confirm with the city.</p>
-      )}
-      {passing < 2 && <p className="notice">Fewer than two designs pass on this plot. Open each card to see the rule that prevents it.</p>}
+    <Panel side="right" title="What you can build" open={rightOpen} onToggle={toggle}>
+      <div className={busy ? 'stale' : ''}>
+        <p className="limit"><strong>Main limit:</strong> {result.limit}</p>
+        {zone?.status === 'inside' && /ย\.9-4$/.test(zone.name) && (
+          <p className="notice">Official map data shows FAR 6 for ย.9-4. The law says 7. The tool uses 7.</p>
+        )}
 
-      <div className="cards" role="group" aria-label="Designs">
-        {result.designs.map((d) => (
-          <button key={d.id} aria-pressed={design === d.id} className={d.passes ? '' : 'failed'} onClick={() => set({ design: d.id })}>
-            <span>{d.name}</span>
-            <b>{d.passes ? area(d.gfa) : 'Not possible'}</b>
-            <small className={d.passes ? 'pass' : 'fail'}>{d.passes ? '✓ Passes' : '✕ Fails'}</small>
-          </button>
-        ))}
-      </div>
-
-      {!selected.passes && <p className="notice fail-note">{selected.reason}</p>}
-      {selected.passes && <Numbers d={selected} plotArea={result.plotArea} />}
-
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'checks'} onClick={() => setTab('checks')}>Checklist{failed ? ` (${failed} fail)` : ''}</button>
-        <button role="tab" aria-selected={tab === 'floors'} onClick={() => setTab('floors')}>Floors</button>
-        <button role="tab" aria-selected={tab === 'rules'} onClick={() => setTab('rules')}>Rules</button>
-      </div>
-
-      {tab === 'checks' && (
-        <ul className="checks">
-          {selected.checks.map((c) => (
-            <li key={c.id} className={c.pass === null ? 'info' : c.pass ? 'pass' : 'fail'}>
-              <span className="state">{c.pass === null ? 'ⓘ Note' : c.pass ? '✓ Pass' : '✕ Fail'}</span>
-              <span className="name">{c.label}</span>
-              <span className="values">Required: {c.required}<br />Design: {c.actual}</span>
-              <span className="clause">{c.clause}</span>
-            </li>
+        <div className="design-tabs" role="tablist" aria-label="Designs">
+          {result.designs.map((d) => (
+            <button key={d.id} role="tab" aria-selected={design === d.id} onClick={() => set({ design: d.id })} title={d.name}>
+              {SHORT[d.id]}
+              <small className={d.passes ? 'pass' : 'fail'}>{d.passes ? '✓ fits' : '✕ no'}</small>
+            </button>
           ))}
-          {!selected.checks.length && <li className="info"><span className="name">There is no design to check.</span></li>}
-        </ul>
-      )}
+        </div>
 
-      {tab === 'floors' && (
-        <table className="floors">
-          <thead><tr><th>Floor</th><th>Use</th><th>Top</th><th>Area</th></tr></thead>
-          <tbody>
-            {[...selected.floors].reverse().map((f) => (
-              <tr key={f.index}><td>{f.index}</td><td>{f.parking ? 'Parking' : 'Usable'}</td><td>{metres(f.top)}</td><td>{area(f.area)}</td></tr>
-            ))}
-          </tbody>
-          <tfoot><tr><td colSpan={3}>Total</td><td>{area(selected.floors.reduce((sum, f) => sum + f.area, 0))}</td></tr></tfoot>
-        </table>
-      )}
+        {selected.passes ? (
+          <>
+            <Numbers d={selected} plotArea={result.plotArea} />
+            <p className={`verdict ${failed.length ? 'fail' : 'pass'}`}>
+              {failed.length ? `✕ ${failed.length} of ${decided.length} checks fail` : `✓ Passes all ${decided.length} checks`}
+            </p>
+          </>
+        ) : (
+          <p className="notice fail-note"><strong>Not possible.</strong> {selected.reason}</p>
+        )}
 
-      {tab === 'rules' && (
-        <div className="rules">
-          <ul>
+        {selected.checks.length > 0 && (
+          <details>
+            <summary>Checklist</summary>
+            <ul className="checks">
+              {selected.checks.map((c) => (
+                <li key={c.id} className={c.pass === null ? 'info' : c.pass ? 'pass' : 'fail'}>
+                  <span className="state" aria-label={c.pass === null ? 'Note' : c.pass ? 'Pass' : 'Fail'}>{c.pass === null ? 'ⓘ' : c.pass ? '✓' : '✕'}</span>
+                  <span className="name">{c.label}</span>
+                  <span className="values">Needs {c.required} · has {c.actual}</span>
+                  <span className="clause">{c.clause}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+
+        {selected.floors.length > 0 && (
+          <details>
+            <summary>Floors</summary>
+            <table className="floors">
+              <thead><tr><th>Floor</th><th>Use</th><th>Top</th><th>Area</th></tr></thead>
+              <tbody>
+                {[...selected.floors].reverse().map((f) => (
+                  <tr key={f.index}><td>{f.index}</td><td>{f.parking ? 'Parking' : 'Usable'}</td><td>{metres(f.top)}</td><td>{area(f.area)}</td></tr>
+                ))}
+              </tbody>
+              <tfoot><tr><td colSpan={3}>Total</td><td>{area(selected.floors.reduce((sum, f) => sum + f.area, 0))}</td></tr></tfoot>
+            </table>
+          </details>
+        )}
+
+        <details>
+          <summary>Rules that apply</summary>
+          <ul className="rules">
             {result.rules.map((r) => (
               <li key={r.label} className={r.assumption ? 'assumption' : ''}>
                 <span className="name">{r.label}</span>
@@ -113,13 +119,12 @@ export function ResultsPanel() {
               </li>
             ))}
           </ul>
-          <h3>Not covered</h3>
-          <p>FAR bonus, water-body setbacks, corner splays, area height controls, environmental assessment, the corner height allowance and the rule for roads 80 m or wider.</p>
-          <p>Sources: Bangkok Comprehensive Plan 2013, BMA building ordinance 2001, Ministerial Regulations 33 and 55.</p>
-        </div>
-      )}
+          <p className="hint small">Not covered: FAR bonus, water-body setbacks, corner splays, area height controls, environmental assessment, corner height allowance, roads 80 m or wider.</p>
+          <p className="hint small">Sources: Bangkok Comprehensive Plan 2013, BMA building ordinance 2001, Ministerial Regulations 33 and 55.</p>
+        </details>
 
-      {result.notices.map((n) => <p className="notice" key={n}>{n}</p>)}
-    </aside>
+        {result.notices.map((n) => <p className="notice" key={n}>{n}</p>)}
+      </div>
+    </Panel>
   )
 }

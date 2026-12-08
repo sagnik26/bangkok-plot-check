@@ -27,43 +27,27 @@ The screenshots belong to their owners, so they are not in the repo.
 5. **Never show a doubtful number.** Show the reason instead.
 6. **Fit for a client.** Use a light theme, few colours and clear numbers.
 
-## Layout (laptop, 1280 px or wider)
+## Layout
 
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│ ย.9 Plot Feasibility    [Demo A] [Demo C]          Not legal advice  │
-├──────────────┬────────────────────────────────┬──────────────────────┤
-│ INPUTS 300px │  [Map] [3D] [Split]            │ RESULTS 360px        │
-│              │                                │                      │
-│ 1 Plot       │                                │ Limit: road is 8 m,  │
-│   3,900 m²   │        map and/or 3D view      │ so height < 23 m     │
-│   ย.9-30     │                                │                      │
-│ 2 Roads      │                                │ [Max area][Open][Twr]│
-│   Edge 2  8 m│                                │ 12,345 m² total      │
-│ 3 Type       │                                │  9,000 m² usable     │
-│   Condo|Office                                │ 7 floors · 21 m      │
-│ 4 Options    │                                │                      │
-│              │  legend      [draw][edit][fit] │ Checklist | Rules    │
-└──────────────┴────────────────────────────────┴──────────────────────┘
-```
+Changed on 8 Dec 2026 after user feedback: the first layout had fixed side columns and too many controls.
 
-The numbers in this drawing are examples, not results.
-
-- The default view is **Split**: map on the left, 3D on the right.
-- Below 1280 px, show one view at a time.
-- Phones are not a target. Show a short notice below 900 px (proposed).
+- The map and the 3D view fill the screen under a thin header.
+- The header has the view switch (Map, Map + 3D, 3D) and the example plots.
+- "Your plot" floats at the left. "What you can build" floats at the right.
+- Each panel collapses to a small button.
+- The map and the 3D camera move their centre to the part that the panels do not cover.
+- Below 1280 px, Map + 3D shows the map above the 3D view.
 
 ## Inputs panel
 
-| Step | Controls | Behaviour |
-|---|---|---|
-| 1. Plot | draw, edit, clear, demo plots | shows area and zone area, for example ย.9-30 |
-| 2. Roads | click an edge on the map, then enter the width | each road edge gets a number on the map and in the list |
-| 3. Type | segmented control: Condo, Office | results update immediately |
-| 4. Options | units of 60 m² or larger (condo); station within 500 m (office) | show only the switch for the selected type |
-| Assumptions (closed) | floor height, area per parking space, minimum width | show "changed" and a reset button after an edit |
+| Step | Controls |
+|---|---|
+| 1. Draw the plot | Draw a plot / Draw again, Clear; area and zone in one line |
+| 2. Mark the roads | click edges on the map; one width field for each road |
+| 3. Choose the building | Condo or Office |
+| More options (closed) | the 60 m² unit or station switch, and the assumptions |
 
-A step that is not complete has a short instruction, for example "Click each edge that faces a road."
+A step shows a green tick when it is complete.
 
 ## Views
 
@@ -78,20 +62,17 @@ A step that is not complete has a short instruction, for example "Click each edg
 - Parking floors in grey. Condo or office floors in colour.
 - Buttons: reset view, allowed space on/off, surroundings on/off.
 - A legend for all colours.
+- Hover on any surface shows what it is. A floor shows its number, use, area and height.
 
 ## Results panel
 
 Show the parts in this order:
 
-1. **Limit sentence.** For example: "The road is 8 m, so the building must stay below 23 m."
-2. **Design cards.** Maximum area, More open space and Tower.
-3. **Key numbers** of the selected design: total floor area (large), usable area, floors, height, open space.
-4. **Checklist tab.** One row for each check: rule, required value, actual value, Pass or Fail, clause.
-5. **Floors tab.** Use, top and area of each floor, with the total.
-6. **Rules tab.** All applicable rules with clauses, assumptions and items that are out of scope.
-
-- A card of a failed design stays visible and shows the reason.
-- Not built: highlight in 3D from a checklist row, and a comparison table.
+1. **Main limit.** One plain sentence.
+2. **Design tabs.** Biggest, More garden and Tower, each with "fits" or "no".
+3. **Key numbers.** Total floor area (large), height and floors, usable area, open space, parking.
+4. **Verdict.** "Passes all N checks", or the reason why the design is not possible.
+5. **Closed sections:** Checklist, Floors, Rules that apply.
 
 ## States
 
@@ -139,4 +120,4 @@ Show the parts in this order:
 
 | Must | Should | Only if time allows |
 |---|---|---|
-| three-part layout, Split view, inputs, design cards, checklist, states | legend, tool bar | highlight from a checklist row, comparison table |
+| full-screen views, floating panels, inputs, designs, checklist, states | legend, hover labels, buttons | highlight from a checklist row, comparison table |
