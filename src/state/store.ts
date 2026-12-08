@@ -20,6 +20,8 @@ type State = {
   drawing: LngLat[] | null
   design: DesignId
   view: View
+  /** Map + 3D on a wide screen: map above the 3D view. Narrow screens always stack. */
+  stacked: boolean
   showEnvelope: boolean
   showSurroundings: boolean
   leftOpen: boolean
@@ -61,7 +63,7 @@ type State = {
   removeCorner: (i: number) => void
   toggleRoad: (edge: number) => void
   setRoadWidth: (edge: number, width: number) => void
-  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'showEnvelope' | 'showSurroundings' | 'leftOpen' | 'rightOpen' | 'mapCentre' | 'rulesOpen' | 'guide'>>) => void
+  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'stacked' | 'showEnvelope' | 'showSurroundings' | 'leftOpen' | 'rightOpen' | 'mapCentre' | 'rulesOpen' | 'guide'>>) => void
   moveTo: (points: LngLat[]) => void
 }
 
@@ -69,6 +71,9 @@ const DEFAULT_ROAD = 8
 const first = DEMOS[0]
 
 /** Inputs that stay after a reload. View settings and results do not. */
+/** The Map + 3D layout is a screen setting, so it is saved apart from the plot. */
+export const LAYOUT_KEY = 'bpc-layout'
+
 const SAVED = ['plot', 'roads', 'type', 'bigUnits', 'station', 'assumptions', 'demo'] as const
 type Saved = Pick<State, (typeof SAVED)[number]>
 
@@ -94,6 +99,14 @@ function readSaved(raw: unknown): Partial<Saved> {
 
 export const GUIDE_KEY = 'bpc-guide-done'
 const INPUTS_KEY = 'yor9-inputs'
+
+function savedLayout(): string | null {
+  try {
+    return localStorage.getItem(LAYOUT_KEY)
+  } catch {
+    return null // no storage, for example in the tests
+  }
+}
 
 function stored(key: string): boolean {
   try {
@@ -121,6 +134,7 @@ export const useStore = create<State>()(
   drawing: null,
   design: 'max',
   view: FIRST_VISIT ? 'map' : 'split',
+  stacked: savedLayout() === 'stacked',
   showEnvelope: true,
   showSurroundings: true,
   leftOpen: true,
