@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { useSolved } from '../../state/solver'
+import { STEPS } from '../../state/tour/steps'
 import { useStore } from '../../state/store'
 import { outlineProblem, ringArea } from '../../geometry/measure'
 import { DEFAULT_ASSUMPTIONS } from '../../rules/yor9'
@@ -15,10 +17,39 @@ const ASSUMPTIONS: { key: keyof Assumptions; label: string; min: number; max: nu
   { key: 'minWidth', label: 'Narrowest part to build on', min: 4, max: 20, step: 0.5, unit: 'm' },
 ]
 
-function Step({ n, title, done, children, tour }: { n: number; title: string; done: boolean; children: React.ReactNode; tour?: string }) {
+/**
+ * One step of the panel. A finished step folds into one line with its summary and an Edit button.
+ * Help shows only for the open step.
+ */
+function Step({ n, title, done, folded, summary, onEdit, onDone, children, tour }: {
+  n: number
+  title: string
+  done: boolean
+  folded?: boolean
+  summary?: React.ReactNode
+  onEdit?: () => void
+  onDone?: () => void
+  children?: React.ReactNode
+  tour?: string
+}) {
+  if (folded)
+    return (
+      <section className="step folded" data-tour={tour}>
+        <h3>
+          <b className="done">✓</b>
+          <span className="step-title">{title}</span>
+          <span className="step-summary">{summary}</span>
+          <button className="link" onClick={onEdit} aria-label={`Edit: ${title}`}>Edit</button>
+        </h3>
+      </section>
+    )
   return (
     <section className="step" data-tour={tour}>
-      <h3><b className={done ? 'done' : ''}>{done ? '✓' : n}</b>{title}</h3>
+      <h3>
+        <b className={done ? 'done' : ''}>{done ? '✓' : n}</b>
+        <span className="step-title">{title}</span>
+        {done && onDone && <button className="link" onClick={onDone}>Done</button>}
+      </h3>
       {children}
     </section>
   )
@@ -29,10 +60,20 @@ export function InputsPanel() {
   const { ring, zone } = useSolved()
   const changed = ASSUMPTIONS.some((a) => s.assumptions[a.key] !== DEFAULT_ASSUMPTIONS[a.key])
   const plotOk = Boolean(s.plot && ring && !outlineProblem(ring))
+  // Steps that the user opened again with Edit. The tour opens the step that it points at.
+  const [editing, setEditing] = useState({ plot: false, roads: false })
+  const tourStep = s.guide !== null ? STEPS[s.guide]?.id : null
+  const edit = (key: keyof typeof editing, open: boolean) => setEditing((e) => ({ ...e, [key]: open }))
+  const zoneText = zone?.status === 'inside' ? zone.name : zone?.status === 'partial' ? 'crosses the ย.9 edge' : 'outside ย.9'
+  const plotFolded = plotOk && !s.drawing && !editing.plot && tourStep !== 'draw' && tourStep !== 'corners'
+  const guessed = s.roads.some((r) => r.guess)
+  const widths = [...new Set(s.roads.map((r) => r.width))].map((w) => `${w} m`).join(', ')
+  const roadsFolded = s.roads.length > 0 && !editing.roads && tourStep !== 'roads'
 
   return (
     <Panel tour="left" side="left" title="Your plot" open={s.leftOpen} onToggle={() => s.set({ leftOpen: !s.leftOpen })}>
-      <Step n={1} title="Draw the plot" done={plotOk}>
+      <Step n={1} title="Plot" done={plotOk} folded={plotFolded} onEdit={() => edit('plot', true)} onDone={() => edit('plot', false)}
+        summary={ring ? `${area(ringArea(ring))} · ${zoneText}` : null}>
         {s.drawing ? (
           <>
             <p className="hint">Click the map at each corner. Click the first corner to finish.</p>
@@ -44,7 +85,7 @@ export function InputsPanel() {
         ) : (
           <>
             {plotOk && ring ? (
-              <p className="summary">{area(ringArea(ring))} · {zone?.status === 'inside' ? zone.name : zone?.status === 'partial' ? 'crosses the ย.9 edge' : 'outside ย.9'}</p>
+              <p className="summary">{area(ringArea(ring))} · {zoneText}</p>
             ) : (
               <p className="hint">Draw inside a brown area on the map.</p>
             )}
@@ -57,7 +98,8 @@ export function InputsPanel() {
         )}
       </Step>
 
-      <Step n={2} title="Mark the roads" done={s.roads.length > 0} tour="roads">
+      <Step n={2} title="Roads" done={s.roads.length > 0} tour="roads" folded={roadsFolded} onEdit={() => edit('roads', true)} onDone={() => edit('roads', false)}
+        summary={<>{s.roads.length} road{s.roads.length === 1 ? '' : 's'} · {widths}{guessed && <em className="warn-text"> · guessed, check</em>}</>}>
         {s.roadSearch === 'searching' && !s.roads.length && <p className="hint">Looking for public roads next to the plot in the map data…</p>}
         {s.roadSearch === 'none' && !s.roads.length && <p className="hint warn-text">The map data shows no public road next to the plot. Click the plot edge that faces a road.</p>}
         {s.roadSearch === 'failed' && !s.roads.length && <p className="hint warn-text">The map data did not load. Click the plot edge that faces a road.</p>}
@@ -77,15 +119,16 @@ export function InputsPanel() {
         )}
       </Step>
 
-      <Step n={3} title="Choose the building" done tour="building">
+      <section className="step inline" data-tour="building">
+        <h3><span className="step-title">Building</span></h3>
         <div className="segmented" role="group" aria-label="Building type">
           <button aria-pressed={s.type === 'condo'} onClick={() => s.set({ type: 'condo' })}>Condo</button>
           <button aria-pressed={s.type === 'office'} onClick={() => s.set({ type: 'office' })}>Office</button>
         </div>
-      </Step>
+      </section>
 
       <details className="more">
-        <summary>More options{changed ? ' (changed)' : ''}</summary>
+        <summary><span aria-hidden>⚙</span> Options{changed ? ' (changed)' : ''}</summary>
         {s.type === 'condo' ? (
           <label className="check">
             <input type="checkbox" checked={s.bigUnits} onChange={(e) => s.set({ bigUnits: e.target.checked })} />

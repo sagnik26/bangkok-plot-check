@@ -70,6 +70,33 @@ main { position: relative; flex: 1; min-height: 0; }
 .step h3 b.done { background: var(--pass); }
 .row { display: flex; gap: 6px; margin-top: 6px; }
 .hint { font-size: 13px; color: var(--muted); }
+/* Folded steps: one line with the summary and Edit. */
+.step h3 .step-title { flex: none; }
+.step h3 > .link { margin-left: auto; padding: 0 2px; font-size: 12.5px; font-weight: 500; }
+.step.folded { padding: 8px 0; }
+.step.folded h3 { margin: 0; font-weight: 600; }
+.step-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--muted); font-size: 13px; }
+.step-summary em { font-style: normal; }
+.step.inline { display: flex; align-items: center; gap: 12px; }
+.step.inline h3 { margin: 0; }
+.step.inline .segmented { flex: 1; }
+/* Results: the answer first. */
+.answer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.answer .key { font-size: 30px; font-weight: 700; line-height: 1.15; }
+.answer .facts { color: var(--text); font-size: 13.5px; margin-top: 2px; }
+.badge { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.badge.pass { background: #e7f6ec; color: var(--pass); }
+.badge.fail { background: #fdecec; color: var(--fail); }
+.design-chips { display: flex; gap: 4px; margin-top: 10px; flex-wrap: wrap; }
+.design-chips button { border-radius: 999px; padding: 3px 9px; font-size: 12.5px; }
+.design-chips button[aria-selected='true'] { border-color: var(--accent); background: #e8eefc; color: #1e3a8a; font-weight: 600; }
+.design-chips button.off { color: #9ca3af; border-style: dashed; }
+.design-chips button.off span { color: var(--fail); }
+.details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.details > summary { font-weight: 600; cursor: pointer; }
+.detail-tabs { display: flex; gap: 2px; margin: 8px 0 6px; border-bottom: 1px solid var(--line); }
+.detail-tabs button { border: 0; border-radius: 6px 6px 0 0; padding: 5px 9px; font-size: 12.5px; color: var(--muted); background: none; }
+.detail-tabs button[aria-selected='true'] { color: var(--accent); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
 .hint.small { font-size: 12px; margin-top: 6px; }
 .summary { font-weight: 600; }
 .road { display: flex; align-items: flex-end; gap: 4px; }
@@ -89,22 +116,14 @@ details button { margin-top: 8px; }
 .message h3 { font-size: 15px; margin: 4px 0 6px; }
 .message p { color: var(--muted); margin-bottom: 12px; }
 .stale { opacity: .55; transition: opacity .15s .2s; }
-.limit { font-size: 13px; background: #fdf6ec; border-radius: 8px; padding: 8px 10px; }
+.limit { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
 .limit strong { color: var(--road); }
 .notice { margin-top: 8px; font-size: 12.5px; background: #f3f4f6; border-radius: 8px; padding: 7px 10px; }
 .fail-note { background: #fdecec; color: #8f1616; font-size: 13px; }
-.design-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 10px; }
-.design-tabs button { display: flex; flex-direction: column; align-items: center; padding: 5px 4px; font-size: 13px; }
-.design-tabs button[aria-selected='true'] { border-color: var(--accent); background: #e8eefc; font-weight: 600; }
 small.pass { color: var(--pass); } small.fail { color: var(--fail); }
-.numbers { margin-top: 12px; }
-.numbers .key { font-size: 28px; font-weight: 700; line-height: 1.1; }
-.numbers .key span { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
-.numbers dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 10px; }
+dl.numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 4px; }
 .numbers dt { font-size: 12px; color: var(--muted); }
 .numbers dd { font-weight: 600; }
-.verdict { margin-top: 10px; font-weight: 600; }
-.verdict.pass { color: var(--pass); } .verdict.fail { color: var(--fail); }
 .checks li { display: grid; grid-template-columns: 18px 1fr; column-gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .checks .state { grid-row: span 3; font-weight: 700; }
 .checks .pass .state { color: var(--pass); } .checks .fail .state { color: var(--fail); } .checks .info .state { color: var(--muted); }
