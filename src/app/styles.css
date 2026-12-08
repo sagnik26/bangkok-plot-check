@@ -121,7 +121,7 @@ small.pass { color: var(--pass); } small.fail { color: var(--fail); }
 .legend li { display: flex; align-items: center; gap: 5px; cursor: help; }
 .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid #0001; }
 .legend i.outline { background: #1d4ed81f; border: 1px solid var(--accent); }
-.scene-tools { display: flex; gap: 4px; }
+.scene-tools { display: flex; gap: 4px; background: #ffffffeb; border-radius: 8px; padding: 5px; box-shadow: 0 1px 4px #0001; }
 .scene-tools button { font-size: 12.5px; padding: 4px 9px; }
 .scene-status { position: absolute; top: 10px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; font-size: 12.5px; }
 .scene-status span { background: #fff; border-radius: 6px; padding: 3px 8px; box-shadow: 0 1px 3px #0002; }
@@ -136,6 +136,9 @@ small.pass { color: var(--pass); } small.fail { color: var(--fail); }
 }
 @media (max-width: 899px) {
   header { flex-wrap: wrap; }
+}
+/* Only on a phone are the panels too wide to float side by side. */
+@media (max-width: 639px) {
   .panel { max-height: 45%; }
   .panel.left, .panel.right { width: calc(100% - var(--gap) * 2); }
   .panel.right { top: auto; bottom: var(--gap); }
