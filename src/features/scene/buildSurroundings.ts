@@ -28,7 +28,7 @@ const LEAVES = [0x6f8f4e, 0x5f8248, 0x7f9a55, 0x58773f]
 let shared: ReturnType<typeof makeMaterials> | null = null
 function makeMaterials() {
   return {
-    wall: facadeMaterial('surroundings'),
+    wall: facadeMaterial(),
     solid: new THREE.MeshLambertMaterial({ vertexColors: true }),
     road: new THREE.MeshLambertMaterial({ color: 0x7d7a76 }), // asphalt
     marking: new THREE.MeshLambertMaterial({ color: 0xf0d98c }), // yellow centre dashes

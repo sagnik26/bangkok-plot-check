@@ -158,7 +158,8 @@ Added on 8 Dec 2026. The card "⚠ No building yet" (or "One more step") names t
 | `--pass` | `#15803D` | pass |
 | `--fail` | `#B91C1C` | fail |
 | `--zone` | `#8B5E3C` at 25% | ย.9 shade (brown, as on the official map) |
-| `--floor` | `#60A5FA` | condo or office floors |
+| `--floor` | `#2F8CFF` | condo floors |
+| `--office` | `#6B6BFF` | office floors |
 | `--parking` | `#9CA3AF` | parking floors |
 | `--garden` | `#86EFAC` | open space |
 
@@ -178,13 +179,16 @@ Changed on 9 Dec 2026: the 3D view is a warm model city, after the vgpu modular-
 | Flat roofs | `#CFC8BB`, roof box `#8E8A82` | all other surrounding buildings |
 | Surrounding roads | asphalt `#7D7A76`, yellow dashes `#F0D98C` | dashes on roads 6 m or wider |
 | Trees | `#6F8F4E`, `#5F8248`, `#7F9A55`, `#58773F` | along roads; none within 16 m of the plot |
-| Office walls | glass `#6F9FD8` to `#3A6AA8`, two panes per bay, frames `#DBE4EE` | design, office |
-| Condo walls | wall `#EEF3FA`, window `#4F86D1` to `#3F6FB5`, rail `#7F97B3` | design, condo |
-| Parking walls | wall `#C3C8CF`, open band `#5F6772` | design, parking floors |
-| Design slab, roof, equipment | `#F3F5F8`, `#A9C4E8`, `#9AA6B3` | a slab at each floor; the roof of the design |
+| Design, condo | walls and roof `#2F8CFF` / `#3D97FF`, edges `#1E3A8A` | study model: smooth, with a light of its own (35%) |
+| Design, office | walls and roof `#6B6BFF` / `#7A7AFF`, edges `#312E81` | study model, as condo |
+| Design, parking | walls `#9CA3AF`, roof `#D1D5DB`, edges `#374151` | parking floors of the design |
+| Design floor line | `#FFFFFF`, 0.3 m | a white line at each floor |
+| Plot halo | `#C7DAFC` at 90%, 4 m wide | a light band around the plot |
 | Plot, your roads, allowed space | `#9FDCAE`, `#D9A05B`, `--accent` at 9% | unchanged |
 
-Sizes in 3D: one window bay is 3.2 m wide. One storey is 3 m high. A slab is 0.45 m thick.
+Sizes in 3D: one window bay is 3.2 m wide. One storey is 3 m high.
+
+The design is a study model, not a real building (changed on 9 Dec 2026). The surroundings have windows. The design has smooth walls in the colour of its use, a white line at each floor and dark edges. A part that another building hides shows through as a ghost (40%). The design is the brightest object in the view.
 
 The shader draws the windows. Each window has a smooth edge one pixel wide. A far wall shows the average colour of its pattern. A thin dark line marks each floor. Walls are darker near the ground.
 

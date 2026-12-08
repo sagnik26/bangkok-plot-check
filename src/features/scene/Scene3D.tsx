@@ -177,7 +177,7 @@ export function Scene3D() {
 
       <div className="scene-bar" style={{ left: visible.left, right: visible.right }}>
         <ul className="legend" aria-label="Colours">
-          <li title="Floors that the building can sell or rent"><i style={{ background: 'var(--floor)' }} />{type === 'condo' ? 'Condo' : 'Office'} floors</li>
+          <li title="Floors that the building can sell or rent"><i style={{ background: type === 'condo' ? 'var(--floor)' : 'var(--office)' }} />{type === 'condo' ? 'Condo' : 'Office'} floors</li>
           <li title="Car parking floors. They count in floor area and height."><i style={{ background: 'var(--parking)' }} />Parking</li>
           <li title="The building must stay inside this shape"><i className="outline" />Allowed space</li>
           <li title="Your plot. The green part outside the building is open space."><i style={{ background: '#9fdcae' }} />Plot / open space</li>

@@ -1,7 +1,7 @@
 :root {
   --bg: #f7f8fa; --panel: #fff; --text: #111827; --muted: #4b5563; --line: #e5e7eb;
   --accent: #1d4ed8; --road: #b45309; --pass: #15803d; --fail: #b91c1c;
-  --floor: #60a5fa; --parking: #9ca3af;
+  --floor: #2f8cff; --office: #6b6bff; --parking: #9ca3af;
   --left: 300px; --right: 350px; --gap: 12px;
 }
 * { box-sizing: border-box; }

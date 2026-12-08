@@ -1,9 +1,8 @@
 /** Ground plane is x (east) and -z (north). y is up. */
 import * as THREE from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { centroid, pointInRing } from '../../geometry/measure'
 import type { Floor, Poly, Pt, RoadEdge, Ring } from '../../rules/types'
-import { facadeMaterial, flatRoof, roofBox, signedArea, walls } from './cityStyle'
+import { flatRoof, walls } from './cityStyle'
 
 const lambert = (color: number, extra: THREE.MeshLambertMaterialParameters = {}) =>
   new THREE.MeshLambertMaterial({ color, ...extra })
@@ -11,6 +10,7 @@ const lambert = (color: number, extra: THREE.MeshLambertMaterialParameters = {})
 const materials = {
   plot: lambert(0x9fdcae),
   road: lambert(0xd9a05b),
+  halo: new THREE.MeshBasicMaterial({ color: 0xc7dafc, transparent: true, opacity: 0.9, depthWrite: false }),
   envelope: new THREE.MeshBasicMaterial({ color: 0x1d4ed8, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide }),
 }
 const lines = {
@@ -91,7 +91,10 @@ export function buildSite(ring: Ring, roads: RoadEdge[]): THREE.Object3D[] {
   }
   const border: number[] = []
   outline(border, ring, 0.3)
+  // A light band around the plot, so the eye finds it among the warm surroundings.
+  const halo = ring.map((a, i) => strip(a, ring[(i + 1) % ring.length], 4, (turn > 0 ? -1 : 1) * 2, 0.03))
   return [
+    ...merged(halo, materials.halo, { tip: 'Edge of your plot' }),
     ...shaded([tip(new THREE.Mesh(ground, materials.plot), 'Your plot: the green part outside the building is open space')], false),
     ...shaded(merged(roadStrips, materials.road, { tip: 'Road that you marked, drawn at the width that you entered' }), false),
     ...segments(border, lines.plot),
@@ -122,18 +125,35 @@ export function buildEnvelope(floors: Floor[]): THREE.Object3D[] {
   return [space, ...segments(edges, lines.envelope)]
 }
 
-const SLAB = 0.45 // m, the light band at each floor line
+const SLAB = 0.3 // m, the white line at each floor
+
+/**
+ * The design is a study model, not a real building: smooth walls in the colour of the use,
+ * a white line at each floor and dark edges. The surroundings have windows, so the design
+ * is the only smooth object in the view.
+ */
+export const USE_COLOURS = {
+  condo: { wall: 0x2f8cff, roof: 0x3d97ff, edge: 0x1e3a8a },
+  office: { wall: 0x6b6bff, roof: 0x7a7aff, edge: 0x312e81 },
+  parking: { wall: 0x9ca3af, roof: 0xd1d5db, edge: 0x374151 },
+}
 
 let designLook: ReturnType<typeof makeDesignLook> | null = null
 function makeDesignLook() {
+  // A little light of its own, so the design stays bright in shadow and after tone mapping.
+  const glow = (colour: number, amount: number) => lambert(colour, { emissive: new THREE.Color(colour).multiplyScalar(amount) })
+  const look = (c: { wall: number; roof: number; edge: number }, amount = 0.35) => ({
+    wall: glow(c.wall, amount),
+    roof: glow(c.roof, amount),
+    edge: new THREE.LineBasicMaterial({ color: c.edge }),
+    // Parts behind other buildings show through as a faint ghost.
+    ghost: new THREE.MeshBasicMaterial({ color: c.wall, transparent: true, opacity: 0.4, depthWrite: false, depthFunc: THREE.GreaterDepth }),
+  })
   return {
-    // Office: blue glass curtain wall. Condo: light walls, blue windows, balcony rails. Parking: open sides.
-    office: facadeMaterial('office'),
-    condo: facadeMaterial('condo'),
-    parking: facadeMaterial('parking'),
-    slab: lambert(0xf3f5f8),
-    roof: lambert(0xa9c4e8), // light blue, so the design stands out from the beige roofs around it
-    equipment: lambert(0x9aa6b3),
+    condo: look(USE_COLOURS.condo),
+    office: look(USE_COLOURS.office),
+    parking: look(USE_COLOURS.parking, 0.15),
+    slab: lambert(0xffffff),
   }
 }
 
@@ -141,34 +161,51 @@ function designMesh(parts: THREE.BufferGeometry[], material: THREE.Material, use
   return shaded(merged(parts, material, userData), true)
 }
 
-/** The selected design, in the same style as the surroundings but in its own colours. */
+/** A copy of the walls that draws only where something hides them. It does not take the pointer. */
+function ghostOf(meshes: THREE.Mesh[], material: THREE.Material): THREE.Mesh[] {
+  return meshes.map((m) => {
+    const ghost = new THREE.Mesh(m.geometry.clone(), material)
+    ghost.renderOrder = 10
+    ghost.raycast = () => {}
+    return ghost
+  })
+}
+
+/** The selected design as a study model: one colour for each use, a white line at each floor, dark edges. */
 export function buildDesign(floors: Floor[], use = 'Usable floor'): THREE.Object3D[] {
   const look = (designLook ??= makeDesignLook())
+  const office = use.startsWith('Office')
+  const main = office ? look.office : look.condo
   const white = new THREE.Color(0xffffff)
-  const uses: THREE.BufferGeometry[] = []
-  const parking: THREE.BufferGeometry[] = []
-  const slabs: THREE.BufferGeometry[] = []
-  const roofs: THREE.BufferGeometry[] = []
-  const equipment: THREE.BufferGeometry[] = []
+  const parts = { uses: [] as THREE.BufferGeometry[], parking: [] as THREE.BufferGeometry[], slabs: [] as THREE.BufferGeometry[], useRoofs: [] as THREE.BufferGeometry[], parkingRoofs: [] as THREE.BufferGeometry[] }
+  const edges = { use: [] as number[], parking: [] as number[] }
   floors.forEach((f, index) => {
+    const above = floors[index + 1]
+    const edge = f.parking ? edges.parking : edges.use
     for (const poly of f.polys) {
-      ;(f.parking ? parking : uses).push(walls(poly, f.bottom, f.top - SLAB, white, 1))
-      slabs.push(walls(poly, f.top - SLAB, f.top, white, 1))
+      ;(f.parking ? parts.parking : parts.uses).push(walls(poly, f.bottom, f.top - SLAB, white, 1))
+      parts.slabs.push(walls(poly, f.top - SLAB, f.top, white, 1))
       // A roof on every floor covers the terraces where the floor above steps back.
-      roofs.push(flatRoof(poly, f.top, white))
-      if (index !== floors.length - 1) continue
-      const at = centroid(poly.outer)
-      if (Math.abs(signedArea(poly.outer)) > 150 && pointInRing(at, poly.outer)) {
-        equipment.push(roofBox(at, f.top, white, 4, 1.8), roofBox({ x: at.x + 4.5, y: at.y + 1 }, f.top, white, 2.2, 1.2))
+      ;(f.parking ? parts.parkingRoofs : parts.useRoofs).push(flatRoof(poly, f.top, white))
+      for (const ring of [poly.outer, ...poly.holes]) {
+        // Edges: the outline where the shape changes, the base, and each corner.
+        if (!above || Math.abs(above.area - f.area) > 0.5 || above.parking !== f.parking) outline(edge, ring, f.top + 0.02)
+        if (index === 0) outline(edge, ring, 0.05)
+        for (const c of ring) edge.push(c.x, f.bottom, -c.y, c.x, f.top, -c.y)
       }
     }
   })
-  const office = use.startsWith('Office')
+  const useWalls = designMesh(parts.uses, main.wall, { floors: floors.filter((f) => !f.parking), use })
+  const parkingWalls = designMesh(parts.parking, look.parking.wall, { floors: floors.filter((f) => f.parking), use: 'Parking floor (counts in floor area and height)' })
   return [
-    ...designMesh(uses, office ? look.office : look.condo, { floors: floors.filter((f) => !f.parking), use }),
-    ...designMesh(parking, look.parking, { floors: floors.filter((f) => f.parking), use: 'Parking floor (counts in floor area and height)' }),
-    ...designMesh(slabs, look.slab, { tip: 'Floor slab of the design' }),
-    ...designMesh(roofs, look.roof, { tip: 'Roof or terrace of the design' }),
-    ...designMesh(equipment, look.equipment, { tip: 'Roof equipment (illustrative)' }),
+    ...useWalls,
+    ...parkingWalls,
+    ...designMesh(parts.slabs, look.slab, { tip: 'Floor line of the design' }),
+    ...designMesh(parts.useRoofs, main.roof, { tip: 'Roof or terrace of the design' }),
+    ...designMesh(parts.parkingRoofs, look.parking.roof, { tip: 'Roof of the parking floors' }),
+    ...segments(edges.use, main.edge),
+    ...segments(edges.parking, look.parking.edge),
+    ...ghostOf(useWalls, main.ghost),
+    ...ghostOf(parkingWalls, look.parking.ghost),
   ]
 }

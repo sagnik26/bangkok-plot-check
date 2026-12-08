@@ -24,7 +24,6 @@ export const signedArea = (r: Ring) => r.reduce((s, p, i) => s + p.x * r[(i + 1)
  * Each shape has smooth edges a pixel wide. When a cell gets smaller than a few pixels, the
  * pattern fades to its average colour, so far walls do not shimmer.
  */
-export type FacadeKind = 'surroundings' | 'office' | 'condo' | 'parking'
 
 type V2 = THREE.Node<"vec2">
 type Rect = { centre: [number, number]; half: [number, number] }
@@ -46,32 +45,13 @@ const floorLine = (cell: V2, size: V2) => float(1).sub(smoothstep(0.015, size.y.
 /** Walls are darker near the ground, as in a model under a lamp. */
 const contact = () => mix(float(0.62), float(1), smoothstep(0, 2.5, positionWorld.y))
 
-function facadeColour(kind: FacadeKind) {
+function facadeColour() {
   const st = uv()
   const cell = fract(st)
   const size = fwidth(st)
   // The same cell always gets the same small change of shade.
   const pick = hash(floor(st.x).add(floor(st.y).mul(97)).add(positionWorld.x.add(positionWorld.z).mul(0.013).floor().mul(31)))
 
-  if (kind === 'office') {
-    // Blue glass curtain wall: two panes per bay, thin light frames.
-    const frame = color(0xdbe4ee)
-    const glass = mix(color(0x6f9fd8), color(0x3a6aa8), cell.y.oneMinus().mul(0.7).add(pick.mul(0.3)))
-    const panes = max(cover(cell, size, { centre: [0.255, 0.5], half: [0.22, 0.44] }), cover(cell, size, { centre: [0.745, 0.5], half: [0.22, 0.44] }))
-    return mix(frame, glass, panes)
-  }
-  if (kind === 'condo') {
-    const wall = color(0xeef3fa)
-    const glass = mix(color(0x4f86d1), color(0x3f6fb5), pick)
-    const window = cover(cell, size, { centre: [0.5, 0.59], half: [0.31, 0.28] })
-    const rail = cover(cell, size, { centre: [0.5, 0.21], half: [0.375, 0.04] })
-    return mix(mix(wall, glass, window), color(0x7f97b3), rail).mul(float(1).sub(floorLine(cell, size).mul(0.1).mul(window.oneMinus())))
-  }
-  if (kind === 'parking') {
-    // Open sides between columns.
-    const opening = cover(cell, size, { centre: [0.555, 0.53], half: [0.445, 0.25] })
-    return mix(color(0xc3c8cf), color(0x5f6772), opening)
-  }
   // Surroundings: the wall colour of each building comes from its vertex colour.
   const wall = vertexColor()
   const glass = mix(color(0x55636e), color(0x7a8995), pick)
@@ -80,9 +60,10 @@ function facadeColour(kind: FacadeKind) {
   return mix(wall, glass, window.mul(0.85)).mul(shade).mul(contact())
 }
 
-export function facadeMaterial(kind: FacadeKind): THREE.MeshLambertNodeMaterial {
+/** Walls of the surrounding buildings. The design has no windows: it is a study model. */
+export function facadeMaterial(): THREE.MeshLambertNodeMaterial {
   const material = new THREE.MeshLambertNodeMaterial()
-  material.colorNode = facadeColour(kind)
+  material.colorNode = facadeColour()
   return material
 }
 

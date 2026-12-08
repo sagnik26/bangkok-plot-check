@@ -86,8 +86,8 @@ export async function createScene(host: HTMLElement) {
   const resetView = () => {
     const span = Math.max(size * 1.5, height * 1.9, 80)
     controls.target.set(0, Math.min(height * 0.35, 60), 0)
-    // The narrow lens needs more distance to show the same width.
-    const far = span * (Math.tan((38 * Math.PI) / 360) / Math.tan((LENS * Math.PI) / 360))
+    // The narrow lens needs more distance to show the same width. 1.3 shows more of the surroundings, as before the lens change.
+    const far = 1.3 * span * (Math.tan((38 * Math.PI) / 360) / Math.tan((LENS * Math.PI) / 360))
     camera.position.set(far * 0.85, far * 0.85, far * 1.15)
     controls.update()
     render()
