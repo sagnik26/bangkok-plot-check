@@ -28,7 +28,7 @@ function expectSound(data: SolveInput) {
   const result = solve(data)
   if (!result.ok) throw new Error(result.reason)
   const plotArea = ringArea(data.plot)
-  const [max, open] = result.designs
+  const [max] = result.designs
   for (const other of result.designs.slice(1))
     if (other.passes) expect(max.usable).toBeGreaterThanOrEqual(other.usable - 1)
   for (const d of result.designs.filter((x) => x.passes)) {

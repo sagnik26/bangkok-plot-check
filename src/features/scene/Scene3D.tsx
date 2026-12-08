@@ -40,7 +40,7 @@ export function Scene3D() {
   const [contextState, setContextState] = useState<'loading' | 'ok' | 'failed'>('loading')
   const [attempt, setAttempt] = useState(0)
 
-  const { ring, roads, result, frame, busy, zone } = useSolved()
+  const { ring, roads, result, frame, busy } = useSolved()
   const { design, showEnvelope, showSurroundings, demo, plot, set, type, view, leftOpen, rightOpen, mapCentre, drawing, startDrawing, guide } = useStore()
   const [hover, setHover] = useState<{ text: string; x: number; y: number } | null>(null)
   const side = covered(view, leftOpen, rightOpen, '3d')
@@ -96,6 +96,8 @@ export function Scene3D() {
     return () => {
       cancelled = true
     }
+    // key holds the place: plot, demo and map centre change it only after a move of about 100 m.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, attempt])
 
   useEffect(() => {
