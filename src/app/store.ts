@@ -71,7 +71,7 @@ export const useStore = create<State>((set, get) => ({
   finishDrawing: () =>
     set((s) =>
       s.drawing && s.drawing.length >= 3
-        ? { plot: s.drawing, roads: [], demo: null, drawing: null, design: 'max', view: s.view === 'map' ? 'split' : s.view }
+        ? { plot: s.drawing, roads: [], demo: null, drawing: null, design: 'max', view: s.view === 'map' ? 'split' : s.view, focus: { n: s.focus.n + 1, points: s.drawing } }
         : {},
     ),
   cancelDrawing: () => set({ drawing: null }),

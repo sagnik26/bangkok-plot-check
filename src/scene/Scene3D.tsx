@@ -8,6 +8,7 @@ import type { LngLat, Ring } from '../rules/types'
 import { loadSurroundings, type Surroundings } from '../site/surroundings'
 import type { ContextData } from './buildMeshes'
 import { createScene, type PlotScene } from './createScene'
+import { PlotGuide } from '../ui/PlotGuide'
 
 const ROAD_WIDTH: Record<string, number> = { motorway: 20, trunk: 18, primary: 16, secondary: 13, tertiary: 10, minor: 6, service: 3.5, track: 3 }
 
@@ -127,26 +128,25 @@ export function Scene3D() {
   }, [ready, key, hasDesign, design])
 
   const visible = { left: side.left + 12, right: side.right + 12 }
-  const emptyText = !plot || selected?.floors.length || broken
-    ? null
-    : !roads.length
-      ? 'Click a plot edge that faces a road. The building then shows here.'
-      : zone && zone.status !== 'inside'
-        ? 'The plot must be fully inside a brown ย.9 area.'
-        : result && !result.ok
-          ? result.reason
-          : selected && !selected.passes
-            ? 'This design is not possible here. Select another design.'
-            : 'Calculating…'
-
+  const designFails = Boolean(solved && selected && !selected.passes && solved.designs.some((d) => d.passes))
   return (
     <div className="scene">
       <div ref={host} className="scene-canvas" aria-label="3D view of the plot, the allowed space and the design" />
       {hover && (
         <div className="hover-tip" style={{ left: hover.x + 14, top: hover.y + 14 }}>{hover.text}</div>
       )}
-      {emptyText && (
-        <div className="scene-empty" style={{ left: `calc(50% + ${(side.left - side.right) / 2}px)` }}>{emptyText}</div>
+      {plot && !broken && !selected?.floors.length && (
+        <div className="scene-empty" style={{ left: `calc(50% + ${(side.left - side.right) / 2}px)` }}>
+          {designFails ? (
+            <div className="guide">
+              <strong>This design does not fit</strong>
+              <p>{selected?.reason}</p>
+              <button className="primary" onClick={() => set({ design: solved!.designs.find((d) => d.passes)!.id })}>Show a design that fits</button>
+            </div>
+          ) : (
+            <PlotGuide />
+          )}
+        </div>
       )}
       {broken && <div className="overlay-note">This browser cannot show 3D. The numbers and checklists are still correct.</div>}
 

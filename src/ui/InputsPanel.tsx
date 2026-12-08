@@ -52,13 +52,13 @@ export function InputsPanel() {
               <button className={s.plot ? '' : 'primary'} onClick={s.startDrawing}>{s.plot ? 'Draw again' : 'Draw a plot'}</button>
               {s.plot && <button className="ghost" onClick={s.clear}>Clear</button>}
             </div>
-            {s.plot && <p className="hint small">Drag a corner to change the shape.</p>}
+            {s.plot && <p className="hint small">Drag a corner to change the shape. Drag a small edge dot to add a corner.</p>}
           </>
         )}
       </Step>
 
       <Step n={2} title="Mark the roads" done={s.roads.length > 0}>
-        {!s.roads.length && <p className="hint">Click each plot edge on the map that faces a road.</p>}
+        {!s.roads.length && <p className="hint">Click each plot edge on the map that faces a road. It turns orange.</p>}
         {s.roads.map((r, i) => (
           <div className="road" key={r.edge}>
             <NumberField label={`Road ${i + 1} width`} value={r.width} min={3} max={100} step={0.5} unit="m" onChange={(v) => s.setRoadWidth(r.edge, v)} />

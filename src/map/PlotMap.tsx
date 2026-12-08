@@ -8,6 +8,7 @@ import { makeFrame, toLocal } from '../geometry/project'
 import { dist, ringArea } from '../geometry/measure'
 import type { LngLat } from '../rules/types'
 import { zonesGeoJson } from '../site/zones'
+import { DrawGuide, PlotGuide } from '../ui/PlotGuide'
 
 setWorkerUrl(workerUrl)
 
@@ -26,8 +27,8 @@ function addLayers(map: MapLibre) {
   source('corners')
   source('mids')
   source('draw')
-  map.addLayer({ id: 'zones-fill', type: 'fill', source: 'zones', paint: { 'fill-color': '#8b5e3c', 'fill-opacity': 0.2 } })
-  map.addLayer({ id: 'zones-line', type: 'line', source: 'zones', paint: { 'line-color': '#8b5e3c', 'line-width': 1 } })
+  map.addLayer({ id: 'zones-fill', type: 'fill', source: 'zones', paint: { 'fill-color': '#8b5e3c', 'fill-opacity': 0.28 } })
+  map.addLayer({ id: 'zones-line', type: 'line', source: 'zones', paint: { 'line-color': '#8b5e3c', 'line-width': 1.5 } })
   map.addLayer({ id: 'plot-fill', type: 'fill', source: 'plot', paint: { 'fill-color': '#1d4ed8', 'fill-opacity': 0.15 } })
   map.addLayer({
     id: 'edges-line', type: 'line', source: 'edges', layout: { 'line-cap': 'round' },
@@ -52,7 +53,7 @@ function fit(map: MapLibre, points: LngLat[], animate: boolean) {
   const padding = { top: 70, bottom: 60, left: 60 + side.left, right: 60 + side.right }
   const canvas = map.getCanvas()
   if (padding.left + padding.right > canvas.clientWidth - 80) padding.left = padding.right = 40
-  map.fitBounds([[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]], { padding, maxZoom: 18, animate, duration: 800 })
+  map.fitBounds([[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]], { padding, maxZoom: 20, animate, duration: 800 })
 }
 
 export function PlotMap() {
@@ -89,6 +90,8 @@ export function PlotMap() {
     })
 
     let dragging: number | null = null
+    // A press on an edge dot adds a corner only when the mouse moves. A plain click marks the road.
+    let pending: { edge: number; x: number; y: number } | null = null
     const point = (e: MapMouseEvent): LngLat => [e.lngLat.lng, e.lngLat.lat]
     const hit = (e: MapMouseEvent, layer: string) => (map.getLayer(layer) ? map.queryRenderedFeatures(e.point, { layers: [layer] })[0] : undefined)
 
@@ -100,14 +103,16 @@ export function PlotMap() {
       if (!corner && !middle) return
       e.preventDefault()
       if (corner) dragging = Number(corner.properties.i)
-      else {
-        dragging = Number(middle!.properties.edge) + 1
-        s.insertCorner(dragging - 1, point(e))
-      }
+      else pending = { edge: Number(middle!.properties.edge), x: e.point.x, y: e.point.y }
     })
     let frame = 0
     map.on('mousemove', (e) => {
       const s = useStore.getState()
+      if (pending && Math.hypot(e.point.x - pending.x, e.point.y - pending.y) > 4) {
+        s.insertCorner(pending.edge, point(e))
+        dragging = pending.edge + 1
+        pending = null
+      }
       if (dragging !== null) {
         const i = dragging, p = point(e)
         cancelAnimationFrame(frame)
@@ -120,9 +125,12 @@ export function PlotMap() {
         map.getCanvas().style.cursor = 'crosshair'
         return
       }
-      map.getCanvas().style.cursor = hit(e, 'corners') || hit(e, 'mids') ? 'move' : hit(e, 'edges-hit') ? 'pointer' : ''
+      map.getCanvas().style.cursor = hit(e, 'corners') ? 'move' : hit(e, 'mids') || hit(e, 'edges-hit') ? 'pointer' : ''
     })
-    const release = () => (dragging = null)
+    const release = () => {
+      dragging = null
+      setTimeout(() => (pending = null), 0)
+    }
     window.addEventListener('mouseup', release)
 
     map.on('click', (e) => {
@@ -140,8 +148,8 @@ export function PlotMap() {
         }
         return s.addPoint(point(e))
       }
-      if (hit(e, 'corners') || hit(e, 'mids')) return
-      const edge = hit(e, 'edges-hit')
+      if (hit(e, 'corners')) return
+      const edge = hit(e, 'mids') ?? hit(e, 'edges-hit')
       if (edge) s.toggleRoad(Number(edge.properties.edge))
     })
     map.on('dblclick', (e) => {
@@ -207,11 +215,9 @@ export function PlotMap() {
     <div className="map">
       <div ref={element} className="map-canvas" />
       {failed && <div className="overlay-note">The map did not load. Check the connection, then reload the page.</div>}
-      {drawing && (
-        <div className="draw-note">
-          {drawing.length < 3 ? 'Click to add each corner.' : 'Click the first corner or double-click to finish.'} Backspace removes a corner. Escape cancels.
-        </div>
-      )}
+      <DrawGuide />
+      {!drawing && <div className="map-guide"><PlotGuide /></div>}
+      <div className="zone-key"><i />Zone ย.9: draw your plot inside a brown area</div>
     </div>
   )
 }

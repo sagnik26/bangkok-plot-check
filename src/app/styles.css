@@ -142,3 +142,20 @@ small.pass { color: var(--pass); } small.fail { color: var(--fail); }
   .panel.left, .panel.right { width: calc(100% - var(--gap) * 2); }
   .panel.right { top: auto; bottom: var(--gap); }
 }
+.guide { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 14px; box-shadow: 0 4px 16px #0f172a26; text-align: left; font-size: 13px; max-width: 340px; }
+.guide.warn { border-left-color: var(--fail); }
+.guide strong { display: block; font-size: 14px; margin-bottom: 6px; }
+.guide ul { margin-bottom: 6px; }
+.guide li { display: flex; gap: 8px; }
+.guide li span { width: 14px; font-weight: 700; }
+.guide li.ok { color: var(--pass); } .guide li.bad { color: var(--fail); font-weight: 600; } .guide li.todo { color: var(--muted); }
+.guide p { color: var(--text); }
+.guide button { margin-top: 8px; }
+.map-guide { position: absolute; z-index: 4; bottom: 46px; left: 50%; transform: translateX(-50%); }
+.scene-empty { padding: 0; border: 0; background: none; box-shadow: none; }
+.draw-note { white-space: normal; max-width: 460px; text-align: center; }
+.draw-note p.warn { color: #fecaca; font-weight: 600; margin-top: 4px; }
+.draw-note p.ok { color: #bbf7d0; margin-top: 4px; }
+.zone-key { position: absolute; z-index: 3; top: 10px; left: calc(var(--left) + var(--gap) * 2 + 4px); display: flex; align-items: center; gap: 6px; background: #ffffffe8; border-radius: 6px; padding: 3px 8px; font-size: 12px; box-shadow: 0 1px 3px #0002; }
+.left-closed .zone-key { left: 130px; }
+.zone-key i { width: 12px; height: 12px; border-radius: 3px; background: #8b5e3c66; border: 1px solid #8b5e3c; }
