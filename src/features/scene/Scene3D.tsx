@@ -6,7 +6,7 @@ import { makeFrame, toLocal, type Frame } from '../../geometry/project'
 import { centroid, pointInRing } from '../../geometry/measure'
 import type { LngLat, Ring } from '../../rules/types'
 import { loadSurroundings, type Surroundings } from '../../site/surroundings'
-import type { ContextData } from './buildMeshes'
+import type { ContextData } from './buildSurroundings'
 import { createScene, type PlotScene } from './createScene'
 import { PlotGuide } from '../../components/PlotGuide'
 
@@ -28,6 +28,7 @@ function toContext(data: Surroundings, frame: Frame, plot: Ring): ContextData {
       // Existing buildings on the plot are removed for the new project.
       .filter((b) => b.poly.outer.length > 2 && !pointInRing(centroid(b.poly.outer), plot)),
     roads: data.roads.map((r) => ({ width: ROAD_WIDTH[r.kind] ?? 5, line: local(r.line) })),
+    plot,
   }
 }
 
@@ -116,7 +117,11 @@ export function Scene3D() {
     if (!ready) return
     const empty = !plot && context?.key.startsWith('map|')
     const place = empty ? makeFrame([mapCentre]) : frame
-    sceneRef.current?.setContext(context && place && (ring || empty) ? toContext(context.data, place, ring ?? []) : null)
+    // The rebuild takes more than one frame. Wait until a corner drag stops.
+    const wait = setTimeout(() => {
+      sceneRef.current?.setContext(context && place && (ring || empty) ? toContext(context.data, place, ring ?? []) : null)
+    }, 120)
+    return () => clearTimeout(wait)
   }, [ready, context, frame, ring, plot, mapCentre])
 
   useEffect(() => {
@@ -176,7 +181,7 @@ export function Scene3D() {
           <li title="The building must stay inside this shape"><i className="outline" />Allowed space</li>
           <li title="Your plot. The green part outside the building is open space."><i style={{ background: '#9fdcae' }} />Plot / open space</li>
           <li title="The roads that you marked, at the width that you entered"><i style={{ background: '#d9a05b' }} />Your roads</li>
-          <li title="Existing buildings from OpenStreetMap"><i style={{ background: '#d6d9de' }} />Existing buildings</li>
+          <li title="Outlines and heights from OpenStreetMap. Colours, windows, roofs and trees are illustrative."><i style={{ background: '#e8ddc9' }} />Surroundings (illustrative)</li>
         </ul>
         <div className="scene-tools">
           <button onClick={() => sceneRef.current?.resetView()} title="Show the whole building again">Reset view</button>

@@ -2,7 +2,8 @@
 import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { Floor, RoadEdge, Ring } from '../../rules/types'
-import { buildContext, buildDesign, buildEnvelope, buildSite, type ContextData } from './buildMeshes'
+import { buildDesign, buildEnvelope, buildSite } from './buildMeshes'
+import { buildContext, type ContextData } from './buildSurroundings'
 
 export type SceneStats = { backend: string; calls: number; triangles: number; geometries: number }
 
@@ -11,13 +12,21 @@ export async function createScene(host: HTMLElement) {
   const renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL })
   await renderer.init()
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-  renderer.setClearColor(0xeef1f5)
+  renderer.setClearColor(0xf4f2ed)
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFShadowMap
   host.appendChild(renderer.domElement)
 
   const scene = new THREE.Scene()
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f98, 2.1))
-  const sun = new THREE.DirectionalLight(0xffffff, 1.4)
-  sun.position.set(-120, 220, 160)
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a948a, 1.8))
+  const sun = new THREE.DirectionalLight(0xfff4e2, 1.8)
+  sun.position.set(-140, 210, 120)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(2048, 2048)
+  Object.assign(sun.shadow.camera, { left: -240, right: 240, top: 240, bottom: -240, near: 1, far: 700 })
+  sun.shadow.bias = -0.0005
+  sun.shadow.normalBias = 0.6
+  sun.shadow.radius = 3 // soft shadow edges
   scene.add(sun)
 
   const camera = new THREE.PerspectiveCamera(38, 1, 1, 4000)
@@ -44,6 +53,7 @@ export async function createScene(host: HTMLElement) {
     for (const child of group.children) {
       const mesh = child as THREE.Mesh
       mesh.geometry?.dispose()
+      if (child instanceof THREE.InstancedMesh) child.dispose()
     }
     group.clear()
     if (objects.length) group.add(...objects)

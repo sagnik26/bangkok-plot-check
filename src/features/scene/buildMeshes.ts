@@ -3,17 +3,10 @@ import * as THREE from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Floor, Poly, Pt, RoadEdge, Ring } from '../../rules/types'
 
-export type ContextData = {
-  buildings: { height: number; poly: Poly }[]
-  roads: { width: number; line: Pt[] }[]
-}
-
 const lambert = (color: number, extra: THREE.MeshLambertMaterialParameters = {}) =>
   new THREE.MeshLambertMaterial({ color, ...extra })
 
 const materials = {
-  context: lambert(0xd6d9de),
-  contextRoad: lambert(0xc3c7ce),
   plot: lambert(0x9fdcae),
   road: lambert(0xd9a05b),
   floor: lambert(0x60a5fa),
@@ -72,7 +65,7 @@ function outline(out: number[], ring: Ring, y: number) {
 }
 
 /** Flat strip between two ground points. */
-function strip(a: Pt, b: Pt, width: number, offset: number, y: number): THREE.BufferGeometry {
+export function strip(a: Pt, b: Pt, width: number, offset: number, y: number): THREE.BufferGeometry {
   const length = Math.hypot(b.x - a.x, b.y - a.y) || 1
   const nx = -(b.y - a.y) / length, ny = (b.x - a.x) / length
   const inner = offset - width / 2, outer = offset + width / 2
@@ -84,17 +77,8 @@ function strip(a: Pt, b: Pt, width: number, offset: number, y: number): THREE.Bu
   return g
 }
 
-export function buildContext(data: ContextData): THREE.Object3D[] {
-  const blocks = data.buildings.map((b) => prism(b.poly, 0, b.height))
-  const roads = data.roads.flatMap((r) => r.line.slice(1).map((b, i) => strip(r.line[i], b, r.width, 0, -0.15)))
-  const ground = tip(new THREE.Mesh(new THREE.CircleGeometry(320, 64).rotateX(-Math.PI / 2), lambert(0xe6e8ec)), 'Ground around the plot')
-  ground.position.y = -0.4
-  return [
-    ground,
-    ...merged(blocks, materials.context, { tip: 'Existing building (OpenStreetMap; height is often an estimate)' }),
-    ...merged(roads, materials.contextRoad, { tip: 'Existing road (OpenStreetMap; width is an estimate)' }),
-  ]
-}
+const shaded = <T extends THREE.Object3D>(objects: T[], cast: boolean): T[] =>
+  objects.map((o) => Object.assign(o, { castShadow: cast, receiveShadow: true }))
 
 export function buildSite(ring: Ring, roads: RoadEdge[]): THREE.Object3D[] {
   const ground = new THREE.ShapeGeometry(shapeOf({ outer: ring, holes: [] }))
@@ -117,8 +101,8 @@ export function buildSite(ring: Ring, roads: RoadEdge[]): THREE.Object3D[] {
   const border: number[] = []
   outline(border, ring, 0.3)
   return [
-    tip(new THREE.Mesh(ground, materials.plot), 'Your plot: the green part outside the building is open space'),
-    ...merged(roadStrips, materials.road, { tip: 'Road that you marked, drawn at the width that you entered' }),
+    ...shaded([tip(new THREE.Mesh(ground, materials.plot), 'Your plot: the green part outside the building is open space')], false),
+    ...shaded(merged(roadStrips, materials.road, { tip: 'Road that you marked, drawn at the width that you entered' }), false),
     ...segments(border, lines.plot),
     ...segments(roadLines, lines.road),
   ]
@@ -158,8 +142,8 @@ export function buildDesign(floors: Floor[], use = 'Usable floor'): THREE.Object
       for (const ring of [poly.outer, ...poly.holes]) outline(edges, ring, f.top - 0.29)
     }
   return [
-    ...merged(uses, materials.floor, { floors: floors.filter((f) => !f.parking), use }),
-    ...merged(parking, materials.parking, { floors: floors.filter((f) => f.parking), use: 'Parking floor (counts in floor area and height)' }),
+    ...shaded(merged(uses, materials.floor, { floors: floors.filter((f) => !f.parking), use }), true),
+    ...shaded(merged(parking, materials.parking, { floors: floors.filter((f) => f.parking), use: 'Parking floor (counts in floor area and height)' }), true),
     ...segments(edges, lines.design),
   ]
 }

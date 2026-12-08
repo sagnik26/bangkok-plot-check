@@ -91,7 +91,9 @@ A step shows a green tick when it is complete.
 - Show the plot outline, the edge lengths and the road edge numbers.
 
 **3D**
-- Surroundings in light grey, with no detail.
+- Surroundings in soft colours, with windows, roofs, road markings, trees and shadows.
+- Only the building outlines, the heights and the road lines come from the map data. The rest is illustrative, and the legend says so.
+- No tree comes near the plot.
 - The allowed space as a transparent volume with clear edges.
 - The selected design inside it, floor by floor.
 - Parking floors in grey. Condo or office floors in colour.
