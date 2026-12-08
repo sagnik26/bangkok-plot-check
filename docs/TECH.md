@@ -18,15 +18,19 @@ React controls the panels, inputs and checklists. One scene module receives the 
 
 ### Added for the city style (8 Dec 2026)
 
-The city style adds no new package. It uses more parts of three.js and the browser:
+The city style adds no new package. It uses more parts of three.js and the browser. The model-city look (9 Dec 2026) follows the method of the vgpu modular-city example (MIT). We copied no code:
 
 | Part | Choice | Why |
 |---|---|---|
-| Windows on walls | `CanvasTexture`: one 64 px picture of one window, repeated per bay (3.2 m) and per storey (3 m) | windows with no extra triangles; one small texture for each style |
+| Windows on walls | a TSL node material (`facadeMaterial` in `cityStyle.ts`) draws the windows in the shader, per bay (3.2 m) and per storey (3 m) | no textures; sharp when near; far walls fade to the average colour, so they do not shimmer |
 | Many buildings | `mergeGeometries` from `three/addons`, with vertex colours | one mesh for each material, so few draw calls |
 | Trees | `InstancedMesh` | hundreds of trees in one draw call |
 | Shadows | one sun with a 2048 px shadow map, `PCFShadowMap` with `shadow.radius` | soft shadows; `PCFSoftShadowMap` is not in the WebGPU renderer |
 | Rebuild after a change | the surroundings rebuild 120 ms after the last change | one rebuild takes about 19 ms; a corner drag stays smooth |
+| Model-city lens | a 30° camera lens from further away | the view looks like a model; no cost |
+| Tilt-shift and vignette | `RenderPipeline` with `pass()`, `gaussianBlur` at half size, mixed by the screen height; `?tiltshift=0` turns it off | the top and bottom of the view are a little out of focus |
+| Tone mapping | `ACESFilmicToneMapping` at exposure 1.15, applied once by the pipeline | softer, film-like light |
+| Overlapping buildings | the surroundings drop a building whose centre is inside a larger one | the map data has some buildings twice; their walls flickered |
 | Map + 3D resizer | a CSS grid variable (`--split`) and pointer events | no layout package; the map and the 3D view resize with their own `ResizeObserver` |
 
 ## Frontend design pattern
@@ -189,3 +193,15 @@ Same machine, Chrome, window 1440 × 900 at pixel ratio 2, demo plot A.
 | 3D code, gzip | 240 kB | 244 kB |
 
 All values stay inside the targets.
+
+### After the model-city look (9 Dec 2026)
+
+Same machine and window, demo plot A.
+
+| Measure | City style | Model-city look |
+|---|---|---|
+| Frames per second in orbit (WebGPU) | 59.6 | 59.9 (95th percentile 17.2 ms) |
+| Frames per second with 4× CPU slowdown | 60 | 59.9 |
+| Frames per second (WebGL2 fallback) | 60 | 56.8 |
+| Draw calls / triangles | 31 / about 22,600 | 62 / about 22,600 (post passes and shadows) |
+| 3D code, gzip | 244 kB | 247 kB |

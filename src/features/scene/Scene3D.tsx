@@ -181,7 +181,7 @@ export function Scene3D() {
           <li title="The building must stay inside this shape"><i className="outline" />Allowed space</li>
           <li title="Your plot. The green part outside the building is open space."><i style={{ background: '#9fdcae' }} />Plot / open space</li>
           <li title="The roads that you marked, at the width that you entered"><i style={{ background: '#d9a05b' }} />Your roads</li>
-          <li title="Outlines and roads from OpenStreetMap. Heights are mostly placeholders, not measured. Colours, windows, roofs and trees are illustrative."><i style={{ background: '#e8ddc9' }} />Surroundings (illustrative)</li>
+          <li title="Outlines and roads from OpenStreetMap. Heights are mostly placeholders, not measured. Colours, windows, roofs and trees are illustrative."><i style={{ background: '#e0c9a0' }} />Surroundings (illustrative)</li>
         </ul>
         <div className="scene-tools">
           <button onClick={() => sceneRef.current?.resetView()} title="Show the whole building again">Reset view</button>

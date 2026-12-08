@@ -148,26 +148,33 @@ Show the parts in this order:
 
 ### 3D city style
 
-Changed on 8 Dec 2026: the 3D view is a light model city. The surroundings use soft colours. The design uses blue, so it stands out.
+Changed on 9 Dec 2026: the 3D view is a warm model city, after the vgpu modular-city example. The surroundings use warm colours with no blue, so the blue design is the strongest colour in the view.
 
 | Part | Colours | Use |
 |---|---|---|
-| Background | `#F4F2ED` | 3D view |
-| Ground | `#EBE8E0` | ground around the plot |
-| Surrounding walls | `#F1ECE2`, `#E8DDC9`, `#DCD6CC`, `#CFD9D2`, `#E6C9B6`, `#F4F1EA` | one colour for each building, chosen from its position |
-| Pitched roofs | `#D98A5F`, `#CF7A52`, `#DD9C6C` | small houses with four corners |
-| Flat roofs | `#D9D4C9`, roof box `#B9B6AE` | all other surrounding buildings |
-| Surrounding roads | `#C9C9C6`, white markings | markings on roads 6 m or wider |
-| Trees | `#86AD6A`, `#9CBD78`, `#739C5E` | along roads; none within 16 m of the plot |
-| Office walls | glass `#6F9FD8` to `#3A6AA8`, frames `#DBE4EE` | design, office |
-| Condo walls | wall `#EEF3FA`, window `#4F86D1`, rail `#7F97B3` | design, condo |
+| Background | `#EEE9DF` | 3D view |
+| Ground | `#E4DED5` | ground around the plot |
+| Surrounding walls | `#EFE5CF`, `#E0C9A0`, `#F1ECE2`, `#E8D5B0`, `#E6DCCB` (most); accents `#DFA999`, `#BCCAA6`, `#E3BB78`, `#D4896A` | one colour for each building, chosen from its position |
+| Surrounding windows | `#55636E` to `#7A8995` | a small change of shade for each window |
+| Pitched roofs | `#B5532F`, `#C4643A`, `#A84A2C`, `#BD5A34` | small houses with four corners |
+| Flat roofs | `#CFC8BB`, roof box `#8E8A82` | all other surrounding buildings |
+| Surrounding roads | asphalt `#7D7A76`, yellow dashes `#F0D98C` | dashes on roads 6 m or wider |
+| Trees | `#6F8F4E`, `#5F8248`, `#7F9A55`, `#58773F` | along roads; none within 16 m of the plot |
+| Office walls | glass `#6F9FD8` to `#3A6AA8`, two panes per bay, frames `#DBE4EE` | design, office |
+| Condo walls | wall `#EEF3FA`, window `#4F86D1` to `#3F6FB5`, rail `#7F97B3` | design, condo |
 | Parking walls | wall `#C3C8CF`, open band `#5F6772` | design, parking floors |
 | Design slab, roof, equipment | `#F3F5F8`, `#A9C4E8`, `#9AA6B3` | a slab at each floor; the roof of the design |
 | Plot, your roads, allowed space | `#9FDCAE`, `#D9A05B`, `--accent` at 9% | unchanged |
 
 Sizes in 3D: one window bay is 3.2 m wide. One storey is 3 m high. A slab is 0.45 m thick.
 
-Light: a sky light and one warm sun with soft shadows. The view draws again only when something changes.
+The shader draws the windows. Each window has a smooth edge one pixel wide. A far wall shows the average colour of its pattern. A thin dark line marks each floor. Walls are darker near the ground.
+
+Camera and light:
+- A 30° lens from further away, so the view looks like a model.
+- A sky light and one warm sun with soft shadows. ACES tone mapping at exposure 1.15.
+- Tilt-shift: the top and bottom of the view are a little out of focus. A soft vignette (16%) darkens the corners.
+- The view draws again only when something changes.
 
 ### Controls that float
 

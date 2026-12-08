@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { centroid, pointInRing } from '../../geometry/measure'
 import type { Floor, Poly, Pt, RoadEdge, Ring } from '../../rules/types'
-import { facadeTexture, flatRoof, roofBox, signedArea, walls } from './cityStyle'
+import { facadeMaterial, flatRoof, roofBox, signedArea, walls } from './cityStyle'
 
 const lambert = (color: number, extra: THREE.MeshLambertMaterialParameters = {}) =>
   new THREE.MeshLambertMaterial({ color, ...extra })
@@ -126,34 +126,11 @@ const SLAB = 0.45 // m, the light band at each floor line
 
 let designLook: ReturnType<typeof makeDesignLook> | null = null
 function makeDesignLook() {
-  const textured = (draw: Parameters<typeof facadeTexture>[0]) => new THREE.MeshLambertMaterial({ map: facadeTexture(draw) })
   return {
-    // Office: a blue glass curtain wall with thin light frames.
-    office: textured((c) => {
-      c.fillStyle = '#dbe4ee'
-      c.fillRect(0, 0, 64, 64)
-      const glass = c.createLinearGradient(0, 0, 64, 64)
-      glass.addColorStop(0, '#6f9fd8')
-      glass.addColorStop(1, '#3a6aa8')
-      c.fillStyle = glass
-      c.fillRect(3, 4, 58, 56)
-    }),
-    // Condo: light walls, blue windows and a balcony rail under each window.
-    condo: textured((c) => {
-      c.fillStyle = '#eef3fa'
-      c.fillRect(0, 0, 64, 64)
-      c.fillStyle = '#4f86d1'
-      c.fillRect(12, 8, 40, 36)
-      c.fillStyle = '#7f97b3'
-      c.fillRect(8, 48, 48, 5)
-    }),
-    // Parking: open sides between columns.
-    parking: textured((c) => {
-      c.fillStyle = '#c3c8cf'
-      c.fillRect(0, 0, 64, 64)
-      c.fillStyle = '#5f6772'
-      c.fillRect(7, 14, 57, 32)
-    }),
+    // Office: blue glass curtain wall. Condo: light walls, blue windows, balcony rails. Parking: open sides.
+    office: facadeMaterial('office'),
+    condo: facadeMaterial('condo'),
+    parking: facadeMaterial('parking'),
     slab: lambert(0xf3f5f8),
     roof: lambert(0xa9c4e8), // light blue, so the design stands out from the beige roofs around it
     equipment: lambert(0x9aa6b3),

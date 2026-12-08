@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { centroid, pointInRing } from '../../geometry/measure'
 import type { Poly, Pt, Ring } from '../../rules/types'
 import { strip } from './buildMeshes'
-import { facadeTexture, flatRoof, noise, pitchedRoof, roofBox, signedArea, STOREY, walls } from './cityStyle'
+import { facadeMaterial, flatRoof, noise, pitchedRoof, roofBox, signedArea, STOREY, walls } from './cityStyle'
 
 export type ContextData = {
   buildings: { height: number; poly: Poly }[]
@@ -17,27 +17,22 @@ export type ContextData = {
   plot: Ring
 }
 
-// Soft colours, so that the blue design stays the strongest colour in the view.
-const WALLS = [0xf1ece2, 0xe8ddc9, 0xdcd6cc, 0xcfd9d2, 0xe6c9b6, 0xf4f1ea]
-const ROOFS = [0xd98a5f, 0xcf7a52, 0xdd9c6c]
-const FLAT_ROOF = 0xd9d4c9
-const LEAVES = [0x86ad6a, 0x9cbd78, 0x739c5e]
-
-const windowTexture = () => facadeTexture((c) => {
-  c.fillStyle = '#fff'
-  c.fillRect(0, 0, 64, 64)
-  c.fillStyle = '#8fa0ae'
-  c.fillRect(18, 16, 28, 32)
-})
+// Warm model-city colours (after the vgpu modular-city palette): mostly ivory and sand, with
+// terracotta, ochre, rose and sage accents. No blue, so the design stays the strongest colour.
+// Large walls show a colour strongly, so the accents are lighter than the vgpu swatches.
+const WALLS = [0xefe5cf, 0xe0c9a0, 0xf1ece2, 0xe8d5b0, 0xefe5cf, 0xdfa999, 0xbccaa6, 0xe3bb78, 0xd4896a, 0xe6dccb]
+const ROOFS = [0xb5532f, 0xc4643a, 0xa84a2c, 0xbd5a34]
+const FLAT_ROOF = 0xcfc8bb
+const LEAVES = [0x6f8f4e, 0x5f8248, 0x7f9a55, 0x58773f]
 
 let shared: ReturnType<typeof makeMaterials> | null = null
 function makeMaterials() {
   return {
-    wall: new THREE.MeshLambertMaterial({ vertexColors: true, map: windowTexture() }),
+    wall: facadeMaterial('surroundings'),
     solid: new THREE.MeshLambertMaterial({ vertexColors: true }),
-    road: new THREE.MeshLambertMaterial({ color: 0xc9c9c6 }),
-    marking: new THREE.MeshLambertMaterial({ color: 0xffffff }),
-    ground: new THREE.MeshLambertMaterial({ color: 0xebe8e0 }),
+    road: new THREE.MeshLambertMaterial({ color: 0x7d7a76 }), // asphalt
+    marking: new THREE.MeshLambertMaterial({ color: 0xf0d98c }), // yellow centre dashes
+    ground: new THREE.MeshLambertMaterial({ color: 0xe4ded5 }),
     leaf: new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
   }
 }
@@ -132,6 +127,25 @@ function illustrativeHeight(area: number, a: number, b: number): number {
   return storeys * STOREY
 }
 
+/**
+ * The map data sometimes has a building twice, or a part drawn over the whole.
+ * Walls in the same place flicker, so keep the larger shape and drop one whose centre is inside it.
+ */
+function withoutOverlaps(buildings: ContextData['buildings']): ContextData['buildings'] {
+  const sorted = buildings
+    .map((b) => {
+      const xs = b.poly.outer.map((p) => p.x), ys = b.poly.outer.map((p) => p.y)
+      return { b, area: Math.abs(signedArea(b.poly.outer)), at: centroid(b.poly.outer), box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }
+    })
+    .sort((a, b) => b.area - a.area)
+  const kept: typeof sorted = []
+  for (const x of sorted) {
+    const inside = kept.some((k) => x.at.x >= k.box[0] && x.at.x <= k.box[2] && x.at.y >= k.box[1] && x.at.y <= k.box[3] && pointInRing(x.at, k.b.poly.outer))
+    if (!inside) kept.push(x)
+  }
+  return kept.map((k) => k.b)
+}
+
 export function buildContext(data: ContextData): THREE.Object3D[] {
   const m = (shared ??= makeMaterials())
   const colour = new THREE.Color()
@@ -140,7 +154,7 @@ export function buildContext(data: ContextData): THREE.Object3D[] {
   const measured = { walls: [] as THREE.BufferGeometry[], roofs: [] as THREE.BufferGeometry[] }
   const invented = { walls: [] as THREE.BufferGeometry[], roofs: [] as THREE.BufferGeometry[] }
 
-  for (const building of data.buildings) {
+  for (const building of withoutOverlaps(data.buildings)) {
     const { poly } = building
     const at = centroid(poly.outer)
     const area = Math.abs(signedArea(poly.outer))
@@ -154,7 +168,7 @@ export function buildContext(data: ContextData): THREE.Object3D[] {
       continue
     }
     set.roofs.push(flatRoof(poly, height, colour.setHex(FLAT_ROOF)))
-    if (area > 90 && pointInRing(at, poly.outer)) set.roofs.push(roofBox(at, height, colour.setHex(0xb9b6ae)))
+    if (area > 90 && pointInRing(at, poly.outer)) set.roofs.push(roofBox(at, height, colour.setHex(0x8e8a82)))
   }
 
   const roads = data.roads.flatMap((r) => r.line.slice(1).map((b, i) => strip(r.line[i], b, r.width, 0, -0.15)))

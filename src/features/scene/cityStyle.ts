@@ -3,6 +3,7 @@
  * Used by the surroundings and by the user's design, so that both look alike.
  */
 import * as THREE from 'three/webgpu'
+import { abs, clamp, color, float, floor, fract, fwidth, hash, max, min, mix, positionWorld, smoothstep, uv, vec2, vertexColor } from 'three/tsl'
 import { centroid } from '../../geometry/measure'
 import type { Poly, Pt, Ring } from '../../rules/types'
 
@@ -17,16 +18,72 @@ export const noise = (x: number, y: number) => {
 
 export const signedArea = (r: Ring) => r.reduce((s, p, i) => s + p.x * r[(i + 1) % r.length].y - r[(i + 1) % r.length].x * p.y, 0) / 2
 
-/** A 64 × 64 px facade tile that repeats once per bay and once per storey. */
-export function facadeTexture(draw: (c: CanvasRenderingContext2D) => void): THREE.Texture {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 64
-  draw(canvas.getContext('2d')!)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.anisotropy = 8
-  return texture
+/**
+ * Windows drawn by the shader, not by a picture (the method of the vgpu modular-city example).
+ * The wall uv counts bays across and storeys up, so one cell is one window bay of one storey.
+ * Each shape has smooth edges a pixel wide. When a cell gets smaller than a few pixels, the
+ * pattern fades to its average colour, so far walls do not shimmer.
+ */
+export type FacadeKind = 'surroundings' | 'office' | 'condo' | 'parking'
+
+type V2 = THREE.Node<"vec2">
+type Rect = { centre: [number, number]; half: [number, number] }
+
+/** Cover of one smooth-edged rectangle in each cell, 0 to 1. */
+function cover(cell: V2, size: V2, { centre, half }: Rect) {
+  const d = abs(cell.sub(vec2(...centre)))
+  const edge = max(size, vec2(1e-4))
+  const h = vec2(...half)
+  const inside = float(1).sub(smoothstep(h.sub(edge), h.add(edge), d))
+  const detail = inside.x.mul(inside.y)
+  const average = float(half[0] * 2 * half[1] * 2)
+  return mix(detail, average, clamp(max(size.x, size.y).mul(3).sub(0.6), 0, 1))
+}
+
+/** Thin dark line at each floor, where there is no window. */
+const floorLine = (cell: V2, size: V2) => float(1).sub(smoothstep(0.015, size.y.add(0.03), min(cell.y, float(1).sub(cell.y))))
+
+/** Walls are darker near the ground, as in a model under a lamp. */
+const contact = () => mix(float(0.62), float(1), smoothstep(0, 2.5, positionWorld.y))
+
+function facadeColour(kind: FacadeKind) {
+  const st = uv()
+  const cell = fract(st)
+  const size = fwidth(st)
+  // The same cell always gets the same small change of shade.
+  const pick = hash(floor(st.x).add(floor(st.y).mul(97)).add(positionWorld.x.add(positionWorld.z).mul(0.013).floor().mul(31)))
+
+  if (kind === 'office') {
+    // Blue glass curtain wall: two panes per bay, thin light frames.
+    const frame = color(0xdbe4ee)
+    const glass = mix(color(0x6f9fd8), color(0x3a6aa8), cell.y.oneMinus().mul(0.7).add(pick.mul(0.3)))
+    const panes = max(cover(cell, size, { centre: [0.255, 0.5], half: [0.22, 0.44] }), cover(cell, size, { centre: [0.745, 0.5], half: [0.22, 0.44] }))
+    return mix(frame, glass, panes)
+  }
+  if (kind === 'condo') {
+    const wall = color(0xeef3fa)
+    const glass = mix(color(0x4f86d1), color(0x3f6fb5), pick)
+    const window = cover(cell, size, { centre: [0.5, 0.59], half: [0.31, 0.28] })
+    const rail = cover(cell, size, { centre: [0.5, 0.21], half: [0.375, 0.04] })
+    return mix(mix(wall, glass, window), color(0x7f97b3), rail).mul(float(1).sub(floorLine(cell, size).mul(0.1).mul(window.oneMinus())))
+  }
+  if (kind === 'parking') {
+    // Open sides between columns.
+    const opening = cover(cell, size, { centre: [0.555, 0.53], half: [0.445, 0.25] })
+    return mix(color(0xc3c8cf), color(0x5f6772), opening)
+  }
+  // Surroundings: the wall colour of each building comes from its vertex colour.
+  const wall = vertexColor()
+  const glass = mix(color(0x55636e), color(0x7a8995), pick)
+  const window = cover(cell, size, { centre: [0.5, 0.5], half: [0.21, 0.25] })
+  const shade = float(1).sub(floorLine(cell, size).mul(0.12).mul(window.oneMinus()))
+  return mix(wall, glass, window.mul(0.85)).mul(shade).mul(contact())
+}
+
+export function facadeMaterial(kind: FacadeKind): THREE.MeshLambertNodeMaterial {
+  const material = new THREE.MeshLambertNodeMaterial()
+  material.colorNode = facadeColour(kind)
+  return material
 }
 
 export function geometryOf(position: ArrayLike<number>, colour: THREE.Color, uv?: number[]): THREE.BufferGeometry {
