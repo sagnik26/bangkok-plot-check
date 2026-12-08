@@ -158,28 +158,6 @@ dl.numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margi
 .design-label-pill span { font-size: 11px; opacity: .9; line-height: 1.2; }
 @keyframes label-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
 @media (prefers-reduced-motion: reduce) { .design-label-pill { animation: none; } }
-/* Click cards: the edit card of the design and the card of an existing building. */
-.design-label-pill.picked { box-shadow: 0 6px 18px #2f5cff55, 0 0 0 2px #fff, 0 0 0 4px #f59e0b; }
-.pick-card { position: absolute; pointer-events: auto; width: 236px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px #0000002e; padding: 10px 12px; font-size: 13px; color: var(--text); animation: pick-in .18s ease-out; }
-@keyframes pick-in { from { opacity: 0; translate: 0 4px; } }
-.edit-card { left: 90px; bottom: -40px; }
-.building-card { left: 14px; bottom: 6px; }
-.building-card-anchor { z-index: 5; }
-.building-card-anchor[data-below='true'] .building-card { bottom: auto; top: 14px; }
-.building-card-anchor[data-left='true'] .building-card { left: auto; right: 14px; }
-.design-label[data-below='true'] .edit-card { bottom: auto; top: 30px; }
-.design-label[data-left='true'] .edit-card { left: auto; right: 90px; }
-.pick-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.pick-card-head button { padding: 0 4px; font-size: 13px; }
-.pick-card-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 8px 0 4px; }
-.pick-card-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
-.pick-card dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin-top: 4px; }
-.pick-card dl div { display: contents; }
-.pick-card dt { color: var(--muted); }
-.pick-card dd { font-weight: 600; }
-.pick-card .design-chips { margin-top: 0; }
-.pick-card .design-chips button[aria-pressed='true'] { border-color: var(--accent); background: #e8eefc; color: #1e3a8a; font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .pick-card { animation: none; } }
 .hover-tip { position: absolute; z-index: 7; max-width: 260px; pointer-events: none; background: #111827ee; color: #fff; font-size: 12.5px; padding: 5px 9px; border-radius: 6px; }
 .overlay-note { position: absolute; z-index: 4; left: 50%; bottom: 60px; transform: translateX(-50%); max-width: 420px; background: #111827e6; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
 .draw-note { position: absolute; z-index: 4; top: 10px; left: 50%; transform: translateX(-50%); background: #111827e6; color: #fff; padding: 7px 12px; border-radius: 8px; font-size: 13px; white-space: nowrap; }

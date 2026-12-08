@@ -8,10 +8,8 @@ import type { LngLat, Ring } from '../../rules/types'
 import { loadSurroundings, type Surroundings } from '../../site/surroundings'
 import { CLASS_WIDTH } from '../../site/roadGuess'
 import type { ContextData } from './buildSurroundings'
-import { createScene, type Picked, type PlotScene } from './createScene'
+import { createScene, type PlotScene } from './createScene'
 import { PlotGuide } from '../../components/PlotGuide'
-
-const DESIGN_NAMES: Record<string, string> = { max: 'Biggest', open: 'More garden', tower: 'Tower' }
 
 const saved = {
   a: () => import('../../../constants/data/surroundings/a.json'),
@@ -37,10 +35,6 @@ function toContext(data: Surroundings, frame: Frame, plot: Ring): ContextData {
 export function Scene3D() {
   const host = useRef<HTMLDivElement>(null)
   const label = useRef<HTMLDivElement>(null)
-  const card = useRef<HTMLDivElement>(null)
-  const [picked, setPicked] = useState<Picked>(null)
-  // The scene keeps one callback. This ref always holds the newest one.
-  const onPick = useRef<(p: Picked) => void>(() => {})
   const sceneRef = useRef<PlotScene | null>(null)
   const [ready, setReady] = useState(false)
   const [broken, setBroken] = useState(false)
@@ -66,8 +60,6 @@ export function Scene3D() {
         sceneRef.current = scene
         scene.setHover(setHover)
         scene.setLabel(label.current)
-        scene.setCard(card.current)
-        scene.setPick((p) => onPick.current(p))
         ;(window as unknown as { __scene?: PlotScene }).__scene = scene
         setReady(true)
       })
@@ -144,28 +136,6 @@ export function Scene3D() {
     if (ready) sceneRef.current?.resetView()
   }, [ready, key, hasDesign, design])
 
-  // A click on the design opens the result panel and its edit card. A second click closes both.
-  onPick.current = (p) => {
-    if (p?.kind === 'design') {
-      const again = picked?.kind === 'design'
-      setPicked(again ? null : p)
-      set({ rightOpen: !again })
-    } else setPicked(p)
-  }
-  const unpick = () => {
-    sceneRef.current?.clearPick()
-    setPicked(null)
-  }
-  // Esc closes a card. A new place closes it too: its buildings are gone.
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && unpick()
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  })
-  useEffect(() => setPicked(null), [key])
-  const designPicked = picked?.kind === 'design' && Boolean(selected?.floors.length)
-  const building = picked?.kind === 'building' ? picked.info : null
-
   const visible = { left: side.left + 12, right: side.right + 12 }
   const designFails = Boolean(solved && selected && !selected.passes && solved.designs.some((d) => d.passes))
   return (
@@ -174,56 +144,11 @@ export function Scene3D() {
       {/* One element for the life of the scene: the scene moves it over the roof of the design. */}
       <div ref={label} className="design-label" aria-hidden>
         {selected?.floors.length ? (
-          <div className={`design-label-pill${designPicked ? ' picked' : ''}`}>
+          <div className="design-label-pill">
             <strong>✦ Your building</strong>
             <span>{selected.floors.length} floors · {Math.round(selected.floors[selected.floors.length - 1].top)} m</span>
           </div>
         ) : null}
-        {/* Edit card: change the design and the use here. The panel at the right has the details. */}
-        {designPicked && solved && (
-          <div className="pick-card edit-card" role="dialog" aria-label="Edit your building">
-            <div className="pick-card-head">
-              <strong>Edit your building</strong>
-              <button className="ghost" onClick={unpick} aria-label="Close">✕</button>
-            </div>
-            <p className="pick-card-label">Design</p>
-            <div className="design-chips" role="group" aria-label="Design">
-              {solved.designs.map((d) => (
-                <button key={d.id} aria-pressed={design === d.id} className={d.passes ? '' : 'off'} onClick={() => set({ design: d.id })}
-                  title={d.passes ? d.name : `${d.name}: does not fit. ${d.reason ?? ''}`}>
-                  {DESIGN_NAMES[d.id]} <span aria-hidden>{d.passes ? '✓' : '✕'}</span>
-                </button>
-              ))}
-            </div>
-            <p className="pick-card-label">Use</p>
-            <div className="segmented" role="group" aria-label="Building type">
-              <button aria-pressed={type === 'condo'} onClick={() => set({ type: 'condo' })}>Condo</button>
-              <button aria-pressed={type === 'office'} onClick={() => set({ type: 'office' })}>Office</button>
-            </div>
-            {selected && selected.passes && <p className="pick-card-note">{selected.gfa.toLocaleString('en-US', { maximumFractionDigits: 0 })} m² · {selected.floors.length} floors · {Math.round(selected.height)} m</p>}
-          </div>
-        )}
-      </div>
-      {/* Card of a picked existing building. The scene moves it over its roof. */}
-      <div ref={card} className="design-label building-card-anchor">
-        {building && (
-          <div className="pick-card building-card" role="dialog" aria-label="Existing building">
-            <div className="pick-card-head">
-              <strong>Existing building</strong>
-              <button className="ghost" onClick={unpick} aria-label="Close">✕</button>
-            </div>
-            <dl>
-              <div><dt>Height</dt><dd>{building.guessed ? `about ${Math.round(building.height)} m` : `${Math.round(building.height * 10) / 10} m`}</dd></div>
-              <div><dt>Storeys</dt><dd>about {Math.max(1, Math.round(building.height / 3))}</dd></div>
-              <div><dt>Footprint</dt><dd>{Math.round(building.area).toLocaleString('en-US')} m²</dd></div>
-            </dl>
-            <p className="pick-card-note">
-              {building.guessed
-                ? 'The map has no height for this building. The height is invented from its size, for illustration.'
-                : 'Outline and height from OpenStreetMap.'}
-            </p>
-          </div>
-        )}
       </div>
       {hover && (
         <div className="hover-tip" style={{ left: hover.x + 14, top: hover.y + 14 }}>{hover.text}</div>
