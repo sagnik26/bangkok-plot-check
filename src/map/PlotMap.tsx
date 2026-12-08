@@ -8,7 +8,7 @@ import { makeFrame, toLocal } from '../geometry/project'
 import { dist, ringArea } from '../geometry/measure'
 import type { LngLat } from '../rules/types'
 import { zonesGeoJson } from '../site/zones'
-import { SUGGESTED } from '../guide/Guide'
+import { RANGE_RING, SUGGESTED } from '../guide/area'
 import { AREA_STEPS, STEPS } from '../guide/steps'
 import { DrawGuide, PlotGuide } from '../ui/PlotGuide'
 
@@ -30,14 +30,26 @@ function addLayers(map: MapLibre) {
   source('mids')
   source('draw')
   source('suggest')
+  source('suggest-range')
+  source('suggest-corners')
   map.addLayer({ id: 'zones-fill', type: 'fill', source: 'zones', paint: { 'fill-color': '#8b5e3c', 'fill-opacity': 0.28 } })
   map.addLayer({ id: 'zones-line', type: 'line', source: 'zones', paint: { 'line-color': '#8b5e3c', 'line-width': 1.5 } })
+  map.addLayer({ id: 'suggest-range', type: 'line', source: 'suggest-range', paint: { 'line-color': '#15803d', 'line-width': 1.5, 'line-opacity': 0.7, 'line-dasharray': [0.5, 2] } })
   map.addLayer({ id: 'suggest-fill', type: 'fill', source: 'suggest', paint: { 'fill-color': '#22c55e', 'fill-opacity': 0.18 } })
   map.addLayer({ id: 'suggest-line', type: 'line', source: 'suggest', paint: { 'line-color': '#15803d', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } })
   map.addLayer({
     id: 'suggest-label', type: 'symbol', source: 'suggest',
     layout: { 'text-field': 'Draw your plot here', 'text-font': FONT, 'text-size': 13, 'text-allow-overlap': true },
     paint: { 'text-color': '#14532d', 'text-halo-color': '#fff', 'text-halo-width': 2 },
+  })
+  map.addLayer({
+    id: 'suggest-corners', type: 'circle', source: 'suggest-corners',
+    paint: { 'circle-radius': ['case', ['get', 'next'], 11, 8], 'circle-color': ['case', ['get', 'next'], '#15803d', '#fff'], 'circle-stroke-color': '#15803d', 'circle-stroke-width': 2 },
+  })
+  map.addLayer({
+    id: 'suggest-numbers', type: 'symbol', source: 'suggest-corners',
+    layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 12, 'text-allow-overlap': true },
+    paint: { 'text-color': ['case', ['get', 'next'], '#fff', '#15803d'] },
   })
   map.addLayer({ id: 'plot-fill', type: 'fill', source: 'plot', paint: { 'fill-color': '#1d4ed8', 'fill-opacity': 0.15 } })
   map.addLayer({
@@ -230,12 +242,17 @@ export function PlotMap() {
   }, [ready, focus])
 
   // The guide shows where the user can draw a plot that works.
-  const suggest = guide !== null && AREA_STEPS.includes(STEPS[guide]?.id) && !plot
+  const suggest = guide !== null && AREA_STEPS.includes(STEPS[guide]?.id)
+  // The next corner to click: 1 to 4, then 1 again to finish.
+  const nextCorner = drawing ? drawing.length % SUGGESTED.length : 0
   useEffect(() => {
-    const src = mapRef.current?.getSource('suggest') as GeoJSONSource | undefined
-    if (!ready || !src) return
-    src.setData(collection(suggest ? [feature({ type: 'Polygon', coordinates: [[...SUGGESTED, SUGGESTED[0]]] })] : []))
-  }, [ready, suggest])
+    const map = mapRef.current
+    if (!ready || !map?.getSource('suggest')) return
+    const put = (id: string, data: GeoJSON.Feature[]) => (map.getSource(id) as GeoJSONSource).setData(collection(suggest ? data : []))
+    put('suggest', [feature({ type: 'Polygon', coordinates: [[...SUGGESTED, SUGGESTED[0]]] })])
+    put('suggest-range', [feature({ type: 'LineString', coordinates: [...RANGE_RING, RANGE_RING[0]] })])
+    put('suggest-corners', SUGGESTED.map((p, i) => feature({ type: 'Point', coordinates: p }, { n: String(i + 1), next: Boolean(drawing) && i === nextCorner })))
+  }, [ready, suggest, drawing, nextCorner])
 
   return (
     <div className="map" data-tour="map">

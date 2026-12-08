@@ -79,7 +79,7 @@ export const STEPS: Step[] = [
     id: 'draw',
     target: 'draw',
     title: 'Start a plot',
-    body: () => 'The green dashed area on the map is a good plot in zone ย.9. Click "Draw a plot" to draw it.',
+    body: () => 'The green plot on the map is in zone ย.9 and faces two roads. Click "Draw a plot", then click its corners.',
     kind: 'do',
     done: (c) => c.drawing,
     // A replay of the guide with a usable plot can keep that plot.
@@ -92,10 +92,11 @@ export const STEPS: Step[] = [
     placement: 'inside',
     title: 'Click each corner',
     body: (c) => {
-      if (c.drawing)
-        return c.drawingPoints < 3
-          ? 'Click each corner of the green dashed area on the map. You can draw a different shape, but keep it inside the brown area.'
-          : 'Click the first corner, or double-click, to finish. Backspace removes the last corner.'
+      if (c.drawing) {
+        if (c.drawingPoints === 0) return 'Click corner 1 of the green plot on the map. Each corner must stay inside the dotted line around it.'
+        if (c.drawingPoints < 4) return `Good. Now click corner ${c.drawingPoints + 1}.`
+        return 'Click corner 1 again, or double-click, to finish the plot. Backspace removes the last corner.'
+      }
       return c.plotProblem ? `${c.plotProblem} Click "Draw again" in the left panel.` : 'Checking the plot…'
     },
     kind: 'do',

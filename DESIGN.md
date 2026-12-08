@@ -49,8 +49,8 @@ Added on 8 Dec 2026. The guide opens on the first visit and after each reload un
 | # | Step | Target | Moves on when |
 |---|---|---|---|
 | 1 | Find zone ย.9 | map, zoomed out to show the zone edge | Next |
-| 2 | Start a plot | Draw a plot button; a green dashed area shows a plot that works | the user clicks Draw (or Next with a usable plot) |
-| 3 | Click each corner | map | a usable plot inside ย.9 is finished |
+| 2 | Start a plot | Draw a plot button; the map shows a green plot with numbered corners 1–4 and a dotted line 25 m around it | the user clicks Draw (or Next with a usable plot) |
+| 3 | Click each corner | map; the card names the next corner | a usable plot inside ย.9 is finished |
 | 4 | Check the roads | road fields | Next, when one road or more is marked |
 | 5 | Choose the building | Condo or Office | Next |
 | 6 | Read the result | results panel | Next |
@@ -59,7 +59,15 @@ Added on 8 Dec 2026. The guide opens on the first visit and after each reload un
 | 9 | All rules in one place | Rules in the header | Next |
 | 10 | Try changes | inputs panel | Finish |
 
-If the plot in step 3 cannot be used, the card shows the reason. After 4 seconds the guide replaces the plot with the green area and goes on. The user can click "Use the green area now" or "Draw again".
+The green plot is example plot A without its small notch. It is inside ย.9, and two of its edges face roads.
+
+The guide checks each corner in step 3:
+
+- A corner more than 25 m from the green plot moves to the corner that the guide asked for.
+- A corner whose line crosses an earlier line moves the same way.
+- The card shows "Corner moved" and the reason. The user then clicks the next corner.
+
+If the finished plot still cannot be used, the card shows the reason. After 4 seconds the guide uses the green plot with its two roads and goes on. The user can click "Use the green plot now" or "Draw again".
 
 ## Inputs panel
 

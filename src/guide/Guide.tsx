@@ -4,6 +4,7 @@ import { DEMOS } from '../app/demos'
 import { useSolved } from '../app/solver'
 import { useStore } from '../app/store'
 import { outlineProblem } from '../geometry/measure'
+import { SUGGESTED } from './area'
 import { advance, needsFix, stepIndex, STEPS, type GuideContext } from './steps'
 
 type Box = { left: number; top: number; width: number; height: number }
@@ -19,9 +20,6 @@ function zoneView(): [number, number][] {
   const d = 0.012
   return [[lng - d, lat - d], [lng + d, lat + d]]
 }
-
-/** The plot that the guide suggests: example plot A. It is inside ย.9 and faces roads. */
-export const SUGGESTED = DEMOS[0].ring
 
 /** The suggested plot with space around it, so the user sees the streets next to it. */
 function areaView(): [number, number][] {
@@ -43,7 +41,8 @@ function place(t: Box | null, card: { w: number; h: number }, inside: boolean) {
   const clampX = (x: number) => Math.max(12, Math.min(x, W - card.w - 12))
   const clampY = (y: number) => Math.max(12, Math.min(y, H - card.h - 12))
   if (!t) return { left: (W - card.w) / 2, top: (H - card.h) / 2 }
-  if (inside) return { left: clampX(t.left + (t.width - card.w) / 2), top: clampY(t.top + t.height - card.h - 24) }
+  // Inside a large target: the lower right corner, away from the middle where the user works.
+  if (inside) return { left: clampX(t.left + t.width - card.w - 24), top: clampY(t.top + t.height - card.h - 24) }
   if (t.left + t.width + GAP + card.w < W - 12) return { left: t.left + t.width + GAP, top: clampY(t.top) }
   if (t.left - GAP - card.w > 12) return { left: t.left - GAP - card.w, top: clampY(t.top) }
   if (t.top + t.height + GAP + card.h < H - 12) return { left: clampX(t.left), top: t.top + t.height + GAP }
@@ -72,7 +71,7 @@ function useContext(): GuideContext {
 }
 
 export function Guide() {
-  const { guide, set, endGuide, loadDemo, moveTo, plot } = useStore()
+  const { guide, set, endGuide, loadDemo, moveTo, plot, drawWarning, useSuggested } = useStore()
   const c = useContext()
   const step = guide === null ? null : STEPS[guide]
   const [box, setBox] = useState<Box | null>(null)
@@ -103,9 +102,9 @@ export function Guide() {
   useEffect(() => {
     if (fixIn === 0) {
       setFixIn(null)
-      loadDemo('a')
+      useSuggested()
     }
-  }, [fixIn, loadDemo])
+  }, [fixIn, useSuggested])
 
   // Prepare the page so that the target of the step is visible.
   useEffect(() => {
@@ -185,14 +184,19 @@ export function Guide() {
           <div className="guide-warn" role="alert">
             <strong>This plot cannot be used.</strong> {c.plotProblem}
             <br />
-            The guide uses the green area instead{fixIn !== null && fixIn > 0 ? ` in ${fixIn} s` : ''}.
+            The guide uses the green plot instead{fixIn !== null && fixIn > 0 ? ` in ${fixIn} s` : ''}.
             <div className="guide-warn-actions">
-              <button className="primary" onClick={() => loadDemo('a')}>Use the green area now</button>
+              <button className="primary" onClick={useSuggested}>Use the green plot now</button>
               <button onClick={() => useStore.getState().startDrawing()}>Draw again</button>
             </div>
           </div>
         ) : (
-          <p>{step.body(c)}</p>
+          <>
+            {step.id === 'corners' && c.drawing && drawWarning && (
+              <div className="guide-warn" role="alert"><strong>Corner moved.</strong> {drawWarning}</div>
+            )}
+            <p>{step.body(c)}</p>
+          </>
         )}
         {step.kind === 'do' && !fix && !canNext && <p className="guide-wait">Waiting for you…</p>}
         {step.skipLabel && !fix && !(step.id === 'roads' && c.roads > 0) && (
