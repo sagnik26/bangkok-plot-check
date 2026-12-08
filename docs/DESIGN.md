@@ -1,6 +1,6 @@
 # Design: UI and UX
 
-Status on 8 Dec 2026: built. We tested it in Chrome at 1440 and 1100 px.
+Status on 8 Dec 2026: built. We tested it in Chrome at 1440, 1200 and 1100 px.
 
 [PRD.md](PRD.md) gives the user and the flows. [SPEC.md](SPEC.md) gives the behaviour and the rules.
 
@@ -140,10 +140,41 @@ Show the parts in this order:
 | `--pass` | `#15803D` | pass |
 | `--fail` | `#B91C1C` | fail |
 | `--zone` | `#8B5E3C` at 25% | ย.9 shade (brown, as on the official map) |
-| `--context` | `#D6D9DE` | surrounding buildings |
 | `--floor` | `#60A5FA` | condo or office floors |
 | `--parking` | `#9CA3AF` | parking floors |
 | `--garden` | `#86EFAC` | open space |
+
+| `--line` | `#E5E7EB` | borders and the gap between the map and the 3D view |
+
+### 3D city style
+
+Changed on 8 Dec 2026: the 3D view is a light model city. The surroundings use soft colours. The design uses blue, so it stands out.
+
+| Part | Colours | Use |
+|---|---|---|
+| Background | `#F4F2ED` | 3D view |
+| Ground | `#EBE8E0` | ground around the plot |
+| Surrounding walls | `#F1ECE2`, `#E8DDC9`, `#DCD6CC`, `#CFD9D2`, `#E6C9B6`, `#F4F1EA` | one colour for each building, chosen from its position |
+| Pitched roofs | `#D98A5F`, `#CF7A52`, `#DD9C6C` | small houses with four corners |
+| Flat roofs | `#D9D4C9`, roof box `#B9B6AE` | all other surrounding buildings |
+| Surrounding roads | `#C9C9C6`, white markings | markings on roads 6 m or wider |
+| Trees | `#86AD6A`, `#9CBD78`, `#739C5E` | along roads; none within 16 m of the plot |
+| Office walls | glass `#6F9FD8` to `#3A6AA8`, frames `#DBE4EE` | design, office |
+| Condo walls | wall `#EEF3FA`, window `#4F86D1`, rail `#7F97B3` | design, condo |
+| Parking walls | wall `#C3C8CF`, open band `#5F6772` | design, parking floors |
+| Design slab, roof, equipment | `#F3F5F8`, `#A9C4E8`, `#9AA6B3` | a slab at each floor; the roof of the design |
+| Plot, your roads, allowed space | `#9FDCAE`, `#D9A05B`, `--accent` at 9% | unchanged |
+
+Sizes in 3D: one window bay is 3.2 m wide. One storey is 3 m high. A slab is 0.45 m thick.
+
+Light: a sky light and one warm sun with soft shadows. The view draws again only when something changes.
+
+### Controls that float
+
+- Panels, the 3D tool bar and the legend: white at 92%, radius 8–10 px, shadow `0 1px 4px #0001`.
+- The Map + 3D resizer: a 12 px wide hit area and a white grip of 6 × 44 px. The line shows `--accent` on hover and on keyboard focus.
+
+### Type and space
 
 - Font: the system font, with `Noto Sans Thai` as a fallback.
 - Sizes: 13 px labels, 14 px text, 28 px key number.

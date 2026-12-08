@@ -16,6 +16,19 @@ Status on 8 Dec 2026: built and measured (see Results). The user approved the ta
 
 React controls the panels, inputs and checklists. One scene module receives the calculated result and draws it.
 
+### Added for the city style (8 Dec 2026)
+
+The city style adds no new package. It uses more parts of three.js and the browser:
+
+| Part | Choice | Why |
+|---|---|---|
+| Windows on walls | `CanvasTexture`: one 64 px picture of one window, repeated per bay (3.2 m) and per storey (3 m) | windows with no extra triangles; one small texture for each style |
+| Many buildings | `mergeGeometries` from `three/addons`, with vertex colours | one mesh for each material, so few draw calls |
+| Trees | `InstancedMesh` | hundreds of trees in one draw call |
+| Shadows | one sun with a 2048 px shadow map, `PCFShadowMap` with `shadow.radius` | soft shadows; `PCFSoftShadowMap` is not in the WebGPU renderer |
+| Rebuild after a change | the surroundings rebuild 120 ms after the last change | one rebuild takes about 19 ms; a corner drag stays smooth |
+| Map + 3D resizer | a CSS grid variable (`--split`) and pointer events | no layout package; the map and the 3D view resize with their own `ResizeObserver` |
+
 ## Frontend design pattern
 
 Data flows in one direction. A pure calculation core feeds a thin 3D adapter. The common name is "functional core, imperative shell".
@@ -78,7 +91,7 @@ gm-assignment/
 │   │   ├── results/          What you can build panel
 │   │   ├── rules-modal/      Rules table
 │   │   ├── map/              draw the plot, mark road edges
-│   │   ├── scene/            renderer, meshes, thin React wrapper
+│   │   ├── scene/            renderer, meshes, city style (cityStyle.ts, buildSurroundings.ts), thin React wrapper
 │   │   └── tour/             the Tour card and spotlight
 │   └── app/                  App.tsx, name, styles
 └── tests/                    manual rectangle, demo plots, unusual shapes
@@ -160,3 +173,19 @@ Calculation time in Node, same machine:
 - The 200 ms geometry target is **not met** for demo C and for plots with many corners. The page stays responsive because a worker does the work.
 - We kept WebGPU. Both paths meet the frame target. We did not test the older `WebGLRenderer`.
 - We did not test other browsers or a weaker graphics chip.
+
+### After the city style (8 Dec 2026)
+
+Same machine, Chrome, window 1440 × 900 at pixel ratio 2, demo plot A.
+
+| Measure | Before | After |
+|---|---|---|
+| Frames per second in orbit (WebGPU) | 59.8 | 59.6 |
+| CPU time for each frame | 0.5 ms | 0.9 ms |
+| Draw calls / triangles | 14 / 6,503 | 31 / about 22,600 |
+| Frames per second with 4× CPU slowdown | 60 | 60 |
+| Frames per second (WebGL2 fallback) | 60 | 60 |
+| Hover check | 0.7 ms | 2 ms (12 ms at most) |
+| 3D code, gzip | 240 kB | 244 kB |
+
+All values stay inside the targets.
