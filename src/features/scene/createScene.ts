@@ -138,7 +138,7 @@ export async function createScene(host: HTMLElement) {
     if (owner) {
       const height = owner.guessed ? `about ${Math.round(owner.height)} m (invented)` : `${Math.round(owner.height * 10) / 10} m`
       const storeys = Math.max(1, Math.round(owner.height / 3))
-      return `${height} · about ${storeys} storeys · ${Math.round(owner.area).toLocaleString('en-US')} m² footprint`
+      return `Height ${height} · about ${storeys} storeys · ${Math.round(owner.area).toLocaleString('en-US')} m² footprint`
     }
     if (data.floors) {
       const f = data.floors.find((x) => hit.point.y >= x.bottom - 0.01 && hit.point.y <= x.top + 0.01)
