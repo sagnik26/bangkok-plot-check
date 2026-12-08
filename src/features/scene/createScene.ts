@@ -5,7 +5,7 @@ import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js'
 import { abs, float, length, mix, pass, screenUV, smoothstep, uniform, vec2 } from 'three/tsl'
 import type { Floor, RoadEdge, Ring } from '../../rules/types'
 import { buildDesign, buildEnvelope, buildSite } from './buildMeshes'
-import { buildContext, type ContextData } from './buildSurroundings'
+import { buildContext, ownerOf, type ContextData, type PartIndex } from './buildSurroundings'
 import { signedArea } from './cityStyle'
 import { centroid } from '../../geometry/measure'
 
@@ -130,7 +130,16 @@ export async function createScene(host: HTMLElement) {
   let onHover: (tip: { text: string; x: number; y: number } | null) => void = () => {}
   let hoverFrame = 0
   const tipFor = (hit: THREE.Intersection): string | null => {
-    const data = hit.object.userData as { tip?: string; floors?: Floor[]; use?: string }
+    const data = hit.object.userData as { tip?: string; floors?: Floor[]; use?: string; parts?: PartIndex }
+    // An existing building: its own height, storeys and footprint.
+    const index = (hit.object as THREE.Mesh).geometry?.index
+    const vertex = hit.faceIndex == null ? -1 : index ? index.getX(hit.faceIndex * 3) : hit.faceIndex * 3
+    const owner = data.parts ? ownerOf(data.parts, vertex) : null
+    if (owner) {
+      const height = owner.guessed ? `about ${Math.round(owner.height)} m (invented)` : `${Math.round(owner.height * 10) / 10} m`
+      const storeys = Math.max(1, Math.round(owner.height / 3))
+      return `Height ${height} · about ${storeys} storeys · ${Math.round(owner.area).toLocaleString('en-US')} m² footprint`
+    }
     if (data.floors) {
       const f = data.floors.find((x) => hit.point.y >= x.bottom - 0.01 && hit.point.y <= x.top + 0.01)
       if (f) return `${data.use}: floor ${f.index}, ${Math.round(f.area).toLocaleString('en-US')} m², top at ${f.top.toFixed(1)} m`
