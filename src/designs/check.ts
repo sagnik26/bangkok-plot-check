@@ -183,7 +183,7 @@ export function checkDesign(input: SolveInput, floors: Floor[]): Check[] {
     const front = frontage(input, minRoad)
     add('frontage', `Frontage on a road ${minRoad} m or wider`, `at least ${LARGE.frontage} m`, m(front), front >= LARGE.frontage - TOL, 'MR33 cl. 2')
     const access = front >= LARGE.frontage - TOL && hasAccess(input, ground, LARGE.access, minRoad)
-    add('access', 'Clear way from the road to the building', `${LARGE.access} m wide`, access ? 'yes' : 'no', access, 'MR33 cl. 2')
+    add('access', 'Clear way from the road to the building', `${LARGE.access} m wide`, access ? 'yes' : 'a narrower way only', access, 'MR33 cl. 2')
     const ring = Math.min(...edges.map((e) => polysToSegment(ground, e.a, e.b)))
     add('fire', 'Fire road around the building', `${LARGE.setback} m clear`, m(ring), ring >= LARGE.setback - TOL, 'MR33 cl. 3')
   }
