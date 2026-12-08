@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { InputsPanel } from '../ui/InputsPanel'
 import { ResultsPanel } from '../ui/ResultsPanel'
 import { TOUR_KEY } from '../ui/Storyboard'
+import { APP_NAME } from './brand'
 import { useStore, type View } from './store'
 
 // The map and 3D libraries are large. The panels show first.
@@ -35,7 +36,7 @@ export function App() {
   return (
     <div className="app">
       <header>
-        <h1>Bangkok Plot Check</h1>
+        <h1>{APP_NAME}</h1>
         <div className="view-switch" role="group" aria-label="View">
           {VIEWS.map((v) => (
             <button key={v.id} aria-pressed={view === v.id} onClick={() => set({ view: v.id })}>{v.label}</button>
