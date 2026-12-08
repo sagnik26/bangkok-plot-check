@@ -65,7 +65,7 @@ The tool tries many floor counts, parking floor counts and footprint sizes. It b
 | `src/features` | inputs, results, rules table, map, 3D view, tour |
 | `src/app` | page layout and styles |
 
-Imports go one way: logic → `state` → `components` → `features` → `app`. `tests/layers.test.ts` fails on an import against this order.
+Imports go one way: logic → `state` → `components` → `features` → `app`. `tests/layers.test.ts` fails on an import against this order. CI runs it on each pull request. [docs/IMPORT-RULES.md](docs/IMPORT-RULES.md) gives the full rules.
 
 The first three folders do not import React or three.js.
 

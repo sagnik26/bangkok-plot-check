@@ -1,6 +1,7 @@
 /**
  * Imports go one way: from the lower layers to the higher layers, never back.
  * A feature never imports another feature. This test reads every import in src/.
+ * docs/IMPORT-RULES.md explains the rules. CI runs this test (npm run check:layers).
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, normalize, relative } from 'node:path'
