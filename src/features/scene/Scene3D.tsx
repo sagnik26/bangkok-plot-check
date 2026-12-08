@@ -146,10 +146,11 @@ export function Scene3D() {
           </div>
         </div>
       )}
-      {plot && guide === null && !broken && !selected?.floors.length && (
-        <div className="scene-empty" style={{ left: `calc(50% + ${(side.left - side.right) / 2}px)` }}>
+      {/* In Map + 3D the map shows the same card, so the 3D view shows it only when the design does not fit. */}
+      {plot && guide === null && !broken && !selected?.floors.length && (view !== 'split' || designFails) && (
+        <div className="scene-empty scene-low" style={{ left: `calc(50% + ${(side.left - side.right) / 2}px)` }}>
           {designFails ? (
-            <div className="guide">
+            <div className="guide guide-pop">
               <strong>This design does not fit</strong>
               <p>{selected?.reason}</p>
               <button className="primary" onClick={() => set({ design: solved!.designs.find((d) => d.passes)!.id })}>Show a design that fits</button>

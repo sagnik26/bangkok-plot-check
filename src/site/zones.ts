@@ -1,5 +1,5 @@
 import raw from '../../constants/data/yor9-zones.geojson?raw'
-import { overlap, pathsArea, plotPaths, unionAll } from '../geometry/clip'
+import { overlap, pathsArea, plotPaths, toPolys, unionAll } from '../geometry/clip'
 import { makeFrame, toLngLat, toLocal } from '../geometry/project'
 import { centroid, pointSegment, ringArea } from '../geometry/measure'
 import type { LngLat } from '../rules/types'
@@ -27,8 +27,8 @@ export type ZoneStatus =
   | { status: 'partial'; name: string }
   | { status: 'outside'; nearest: LngLat }
 
-/** Is the whole plot inside zone ย.9? */
-export function zoneCheck(ring: LngLat[]): ZoneStatus {
+/** The parts of the plot that lie in each nearby ย.9 area, largest first, in local metres. */
+function overlapWithZones(ring: LngLat[]) {
   const frame = makeFrame(ring)
   const plot = ring.map((p) => toLocal(frame, p))
   const lng = ring.map((p) => p[0]), lat = ring.map((p) => p[1])
@@ -48,13 +48,25 @@ export function zoneCheck(ring: LngLat[]): ZoneStatus {
     })
     .filter((h) => pathsArea(h.shape) > 0.5)
     .sort((a, b) => pathsArea(b.shape) - pathsArea(a.shape))
+  return { frame, plot, hits }
+}
 
+/** Is the whole plot inside zone ย.9? */
+export function zoneCheck(ring: LngLat[]): ZoneStatus {
+  const { plot, hits } = overlapWithZones(ring)
   if (hits.length) {
     const covered = pathsArea(unionAll(hits.flatMap((h) => h.shape)))
     const full = covered >= ringArea(plot) * 0.995
     return { status: full ? 'inside' : 'partial', name: hits[0].name }
   }
   return { status: 'outside', nearest: nearestZonePoint(ring) }
+}
+
+/** The largest piece of the plot that is inside one ย.9 area, or null. Holes are dropped. */
+export function insidePart(ring: LngLat[]): LngLat[] | null {
+  const { frame, hits } = overlapWithZones(ring)
+  const piece = hits.length ? toPolys(hits[0].shape)[0] : undefined
+  return piece ? piece.outer.map((p) => toLngLat(frame, p)) : null
 }
 
 /** A point just inside the closest ย.9 area. */

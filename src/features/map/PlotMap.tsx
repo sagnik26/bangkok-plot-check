@@ -85,6 +85,10 @@ export function PlotMap() {
   const [failed, setFailed] = useState(false)
   const hover = useRef<LngLat | null>(null)
   const { plot, roads, drawing, focus, guide } = useStore()
+  const view = useStore((x) => x.view), leftOpen = useStore((x) => x.leftOpen), rightOpen = useStore((x) => x.rightOpen)
+  const side = covered(view, leftOpen, rightOpen, 'map')
+  // Map + 3D below 1280 px stacks the views, so the map is short. The card then hides its step list to keep the plot visible.
+  const short = view === 'split' && window.matchMedia('(max-width: 1279px)').matches
 
   useEffect(() => {
     const map = new MapLibre({
@@ -259,7 +263,7 @@ export function PlotMap() {
       <div ref={element} className="map-canvas" />
       {failed && <div className="overlay-note">The map did not load. Check the connection, then reload the page.</div>}
       <DrawGuide />
-      {!drawing && guide === null && <div className="map-guide"><PlotGuide /></div>}
+      {!drawing && guide === null && <div className="map-guide" style={{ left: `calc(50% + ${(side.left - side.right) / 2}px)` }}><PlotGuide compact={short} /></div>}
       <div className="zone-key"><i />Zone ย.9: draw your plot inside a brown area</div>
     </div>
   )

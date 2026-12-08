@@ -116,10 +116,28 @@ Show the parts in this order:
 | Calculation in progress | the old result, dimmed, with "Updating" |
 | No road edge | an instruction in place of the results |
 | Plot crosses the zone boundary | the drawing and a message; no results |
-| Plot outside ย.9 | a message and the button "Go to the nearest ย.9 area" |
+| Plot outside ย.9 | a message, **Auto-fix: move the plot into ย.9** and "Go to the nearest ย.9 area" |
 | Outline cannot be calculated | "Cannot calculate this outline" and the reason |
 | Surroundings loading or not available | results stay; a small notice with "Retry" |
 | Area ย.9-4 | a notice about the FAR difference in the official data |
+
+## Problem card and auto-fix
+
+Added on 8 Dec 2026. The card "⚠ No building yet" (or "One more step") names the first missing step. A primary button fixes the step when the tool can do it safely:
+
+| Problem | Auto-fix |
+|---|---|
+| Lines cross, or two corners at one place | put the corners in order around the plot; if that fails, use the outer shape |
+| Part of the plot outside ย.9 | keep the largest part inside ย.9 |
+| Plot outside ย.9 | move the same shape to the nearest place inside ย.9 |
+| No road edge, and the map data shows none | mark the longest edge as an assumed 8 m road, labelled "guess" |
+| No design fits, or the calculation fails | no auto-fix: the tool cannot add land or change a road width |
+
+- After a fix, a short note says what changed, with **Undo**. The note closes after 8 seconds.
+- A change of a corner, a new plot or a demo removes the undo.
+- The card fades in and moves up 10 px in 0.28 s, after 0.3 s. A short problem during a road search does not flash. With reduced motion, the card only fades in.
+- Place: bottom middle of the view, in the part that the panels do not cover. The plot is in the middle, so the card does not cover it.
+- In Map + 3D, only the map shows the card. In the short stacked map, the card hides its step list.
 
 ## Visual style
 
