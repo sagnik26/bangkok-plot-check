@@ -156,19 +156,44 @@ function candidates(input: SolveInput, shapeAt: ShapeAt, opts: CaseOptions): Can
   return out
 }
 
-function build(input: SolveInput, shapeAt: ShapeAt, c: Candidate): Floor[] {
+const floorOf = (c: Candidate, i: number, shape: Shape): Floor => ({
+  index: i, bottom: i > 1 ? c.heights[i - 2] : 0, top: c.heights[i - 1], parking: i <= c.k, polys: shape.polys, area: shape.area,
+})
+
+const tooSmall = (c: Candidate, shape: Shape) => shape.area < (c.large ? MIN_PLATE.large : MIN_PLATE.low) * 0.9
+
+/** Floors near the road that step back as the limits require. */
+function buildStepped(input: SolveInput, shapeAt: ShapeAt, c: Candidate): Floor[] {
   const floors: Floor[] = []
   let below: Shape | null = null
   for (let i = 1; i <= c.n; i++) {
-    const top = c.heights[i - 1]
-    let shape = shapeAt(top, i, c.large)
-    if (below) shape = largest(removeThin(overlap(shape.paths, below.paths), input.assumptions.minWidth))
+    let shape = shapeAt(c.heights[i - 1], i, c.large)
+    if (below) {
+      const inside = overlap(shape.paths, below.paths)
+      // Keep the same object if nothing changes: it saves work in the checks.
+      shape = Math.abs(pathsArea(inside) - below.area) < 0.05 ? below : largest(removeThin(inside, input.assumptions.minWidth))
+    }
     shape = trimPlate(input, shape, c.plate)
-    if (shape.area < (c.large ? MIN_PLATE.large : MIN_PLATE.low) * 0.9) return []
+    if (tooSmall(c, shape)) return []
     below = shape
-    floors.push({ index: i, bottom: i > 1 ? c.heights[i - 2] : 0, top, parking: i <= c.k, polys: shape.polys, area: shape.area })
+    floors.push(floorOf(c, i, shape))
   }
   return floors
+}
+
+/** One footprint that fits the top floor, used for all floors. */
+function buildStraight(input: SolveInput, shapeAt: ShapeAt, c: Candidate): Floor[] {
+  const shape = trimPlate(input, shapeAt(c.heights[c.n - 1], c.n, c.large), c.plate)
+  if (tooSmall(c, shape)) return []
+  return c.heights.map((_, i) => floorOf(c, i + 1, shape))
+}
+
+/** Stepped floors first. If they lose much area, also try a straight block. */
+function variants(input: SolveInput, shapeAt: ShapeAt, c: Candidate): Floor[][] {
+  const stepped = buildStepped(input, shapeAt, c)
+  const area = stepped.reduce((s, f) => s + f.area, 0)
+  const list = area >= 0.97 * c.gfa ? [stepped] : [buildStraight(input, shapeAt, c), stepped]
+  return list.filter((f) => f.length).sort((a, b) => b.reduce((s, f) => s + f.area, 0) - a.reduce((s, f) => s + f.area, 0))
 }
 
 const NAMES: Record<DesignId, string> = { max: 'Maximum area', open: 'More open space', tower: 'Tower' }
@@ -198,23 +223,27 @@ export function summarise(input: SolveInput, id: DesignId, floors: Floor[], reas
 
 /** Best design that passes every check. If none passes, return the best attempt with the reason. */
 export function bestDesign(input: SolveInput, shapeAt: ShapeAt, id: DesignId, cases: CaseOptions[]): Design {
-  const list = cases.flatMap((c) => candidates(input, shapeAt, c)).sort((a, b) => b.usable - a.usable || a.n - b.n)
+  const all = cases.flatMap((c) => candidates(input, shapeAt, c))
+  // Areas within 1% count as equal: then the design with fewer floors wins.
+  const step = Math.max(1, ...all.map((c) => c.usable)) * 0.01
+  const list = all.sort((a, b) => Math.round(b.usable / step) - Math.round(a.usable / step) || a.n - b.n || b.usable - a.usable)
   let firstFail: Design | null = null
   const blocked = new Set<string>()
-  let tries = 0
+  const tries = { low: 0, large: 0 }
   for (const c of list) {
-    if (tries >= 60) break
+    const kind = c.large ? 'large' : 'low'
+    if (tries[kind] >= 40) continue
     // A plate shape that fails a ground rule also fails with other floor counts.
     const shapeKey = `${c.large}|${Math.round(c.plate / 20)}|${c.n > 3}`
     if (blocked.has(shapeKey)) continue
-    tries++
-    const floors = build(input, shapeAt, c)
-    if (!floors.length) continue
-    const design = summarise(input, id, floors)
-    if (design.passes) return design
-    if (design.checks.some((x) => x.pass === false && ['front', 'access', 'fire'].includes(x.id))) blocked.add(shapeKey)
-    // Show the lowest failed attempt: it is the easiest to read.
-    if (!firstFail || design.floors.length < firstFail.floors.length) firstFail = design
+    tries[kind]++
+    for (const floors of variants(input, shapeAt, c)) {
+      const design = summarise(input, id, floors)
+      if (design.passes) return design
+      if (design.checks.some((x) => x.pass === false && ['front', 'access', 'fire'].includes(x.id))) blocked.add(shapeKey)
+      // Show the lowest failed attempt: it is the easiest to read.
+      if (!firstFail || design.floors.length < firstFail.floors.length) firstFail = design
+    }
   }
   if (firstFail) {
     const bad = firstFail.checks.find((c) => c.pass === false)!

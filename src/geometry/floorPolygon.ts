@@ -1,7 +1,7 @@
 import type { Paths64 } from 'clipper2-ts'
 import { edgeSetback } from '../rules/limits'
 import type { RoadEdge, Ring } from '../rules/types'
-import { plotPaths, removeThin, segmentBuffer, subtract, unionAll } from './clip'
+import { plotPaths, removeThin, segmentBuffer, subtract } from './clip'
 
 /** Extra distance so that arc and rounding errors never make a setback too small. */
 const MARGIN = 0.02
@@ -27,6 +27,6 @@ export function floorShape(site: Site, top: number, floorNo: number, large: bool
     if (d <= 0) continue
     strips.push(...segmentBuffer(site.plot[i], site.plot[(i + 1) % site.plot.length], d + MARGIN))
   }
-  const rest = strips.length ? subtract(site.base, unionAll(strips)) : site.base
+  const rest = strips.length ? subtract(site.base, strips) : site.base
   return removeThin(rest, site.minWidth)
 }

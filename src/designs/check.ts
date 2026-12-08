@@ -141,11 +141,17 @@ export function checkDesign(input: SolveInput, floors: Floor[]): Check[] {
 
   const inside = floors.every((f) => f.polys.every((p) => p.outer.every((q) => pointInRing(q, input.plot))))
   const stacked = floors.every((f, i) =>
-    i === 0 || f.polys.every((p) => p.outer.every((q) => floors[i - 1].polys.some((b) =>
+    i === 0 || f.polys === floors[i - 1].polys || f.polys.every((p) => p.outer.every((q) => floors[i - 1].polys.some((b) =>
       pointInRing(q, b.outer) || b.outer.some((a, k) => pointSegment(q, a, b.outer[(k + 1) % b.outer.length]) < 0.05)))))
   add('inside', 'Inside the plot, each floor on the floor below', 'yes', inside && stacked ? 'yes' : 'no', inside && stacked, 'geometry')
 
-  const distances = floors.map((f) => edges.map((e) => polysToSegment(f.polys, e.a, e.b)))
+  // Floors often share one outline, so measure each outline once.
+  const measured = new Map<Poly[], number[]>()
+  const distances = floors.map((f) => {
+    let d = measured.get(f.polys)
+    if (!d) measured.set(f.polys, (d = edges.map((e) => polysToSegment(f.polys, e.a, e.b))))
+    return d
+  })
   let roadNo = 0
   for (const e of edges) {
     if (e.width === null) continue

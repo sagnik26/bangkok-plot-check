@@ -46,7 +46,7 @@ function addLayers(map: MapLibre) {
 
 function fit(map: MapLibre, points: LngLat[], animate: boolean) {
   const lng = points.map((p) => p[0]), lat = points.map((p) => p[1])
-  map.fitBounds([[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]], { padding: 90, maxZoom: 18, animate })
+  map.fitBounds([[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]], { padding: 90, maxZoom: 18, animate, duration: 800 })
 }
 
 export function PlotMap() {

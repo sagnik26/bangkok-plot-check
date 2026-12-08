@@ -94,6 +94,12 @@ describe('plots that are hard', () => {
     expect(r.ok && r.designs[0].passes).toBe(false)
     expect(r.ok && r.designs[0].reason).toMatch(/8 m wide/)
   })
+  it('gives designs on a very large plot, where upper floors step far back', () => {
+    const plot = [{ x: 0, y: 0 }, { x: 440, y: 0 }, { x: 440, y: 440 }, { x: 0, y: 440 }]
+    const r = expectSound(input({ plot, roads: [{ edge: 0, width: 30 }] }))
+    expect(r.designs[0].passes).toBe(true)
+    expect(r.designs[0].gfa).toBeGreaterThan(6.9 * 440 * 440)
+  }, 30_000)
   it('asks for a road', () => {
     expect(solve(input({ roads: [] }))).toEqual({ ok: false, reason: 'Click each plot edge that faces a road.' })
   })
