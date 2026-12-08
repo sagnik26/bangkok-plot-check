@@ -32,7 +32,8 @@ The screenshots belong to their owners, so they are not in the repo.
 Changed on 8 Dec 2026 after user feedback: the first layout had fixed side columns and too many controls.
 
 - The map and the 3D view fill the screen under a thin header.
-- The header has the name, the view switch (Map, Map + 3D, 3D), and the **Guide** and **Rules** menu items. Rules opens a modal with each rule, the value for the current plot, the reason and the clause.
+- The header has the name, the view switch (Map, Map + 3D, 3D) and a **How it works** button at the right. The button opens the guide.
+- "Rules for this plot" in the left panel shows the main limits. Its button opens a window with each rule, the value for the current plot, the reason and the clause.
 - "Your plot" floats at the left. "What you can build" floats at the right.
 - Each panel collapses to a small button.
 - The map and the 3D camera move their centre to the part that the panels do not cover.
@@ -40,7 +41,7 @@ Changed on 8 Dec 2026 after user feedback: the first layout had fixed side colum
 
 ## Guide
 
-Added on 8 Dec 2026. The guide opens on the first visit and after each reload until the user finishes or skips it. **Guide** in the header opens it again.
+Added on 8 Dec 2026. The guide opens on the first visit and after each reload until the user finishes or skips it. **How it works** in the header opens it again.
 
 - A dark layer covers the page, with a hole over the real control of the step. A card sits next to the hole.
 - "Do" steps wait for the action. "Look" steps have Next. Each step has Back and Skip guide.
@@ -57,7 +58,7 @@ Added on 8 Dec 2026. The guide opens on the first visit and after each reload un
 | 6 | Read the result | results panel | Next |
 | 7 | Look at it in 3D | 3D view | Next |
 | 8 | Check each rule | checklist (opened) | Next |
-| 9 | All rules in one place | Rules in the header | Next |
+| 9 | All rules in one place | "Rules for this plot" in the left panel | Next |
 | 10 | Try changes | inputs panel | Finish |
 
 The green plot is example plot A without its small notch. It is inside ย.9, and two of its edges face roads.
@@ -77,6 +78,7 @@ If the finished plot still cannot be used, the card shows the reason. After 4 se
 | 1. Draw the plot | Draw a plot / Draw again, Clear; area and zone in one line |
 | 2. Mark the roads | the tool guesses road edges from the map data and labels them "guess"; click edges to change; one width field for each road |
 | 3. Choose the building | Condo or Office |
+| Rules for this plot | total floor area, open space and height for the current plot; "See all rules and sources" opens the rules window |
 | More options (closed) | the 60 m² unit or station switch, and the assumptions |
 
 A step shows a green tick when it is complete.

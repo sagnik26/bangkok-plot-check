@@ -164,15 +164,17 @@ export const STEPS: Step[] = [
     id: 'rules',
     target: 'rules',
     title: 'All rules in one place',
-    body: () => 'Rules explains each rule with the value for your plot, the reason and the source.',
+    body: () =>
+      '"Rules for this plot" gives the main limits at a glance. "See all rules" explains each rule with the value for your plot, the reason and the source.',
     kind: 'look',
+    setup: { leftOpen: true },
   },
   {
     id: 'next',
     target: 'left',
     title: 'Try changes',
     body: () =>
-      'Drag a corner, change a road width or switch condo and office. Everything updates at once. The browser keeps your plot after a reload. Guide in the header shows these steps again.',
+      'Drag a corner, change a road width or switch condo and office. Everything updates at once. The browser keeps your plot after a reload. "How it works" at the top right shows these steps again.',
     kind: 'look',
     setup: { leftOpen: true },
   },

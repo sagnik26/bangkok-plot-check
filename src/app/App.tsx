@@ -17,7 +17,7 @@ const VIEWS: { id: View; label: string }[] = [
 ]
 
 export function App() {
-  const { view, set, leftOpen, rightOpen, rulesOpen, guide } = useStore()
+  const { view, set, leftOpen, rightOpen, guide } = useStore()
   return (
     <div className="app">
       <header>
@@ -27,10 +27,9 @@ export function App() {
             <button key={v.id} aria-pressed={view === v.id} onClick={() => set({ view: v.id })}>{v.label}</button>
           ))}
         </div>
-        <nav className="menu" aria-label="Menu">
-          <button aria-pressed={guide !== null} onClick={() => set({ guide: 0, rulesOpen: false })}>Guide</button>
-          <button aria-pressed={rulesOpen} aria-haspopup="dialog" onClick={() => set({ rulesOpen: true })} data-tour="rules">Rules</button>
-        </nav>
+        <button className="help-btn" aria-pressed={guide !== null} onClick={() => set({ guide: 0, rulesOpen: false })} title="Step-by-step guide to drawing a plot and reading the result">
+          <span aria-hidden>?</span>How it works
+        </button>
       </header>
       <main className={`${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'}`}>
         <section className={`views view-${view}`}>
