@@ -49,18 +49,23 @@ export function App() {
         </div>
         <div className="view-switch" role="group" aria-label="View">
           {VIEWS.map((v) => (
-            <button key={v.id} aria-pressed={view === v.id} onClick={() => set({ view: v.id })}>{v.label}</button>
-          ))}
-          {view === 'split' && !narrow && (
-            <span className="layout-switch" role="group" aria-label="Map + 3D layout">
-              <button aria-pressed={!stacked} onClick={() => setLayout(false)} aria-label="Side by side" title="Side by side: map on the left, 3D on the right">
-                <svg viewBox="0 0 16 16" aria-hidden><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" /><line x1="8" y1="2.5" x2="8" y2="13.5" /></svg>
-              </button>
-              <button aria-pressed={stacked} onClick={() => setLayout(true)} aria-label="Stacked" title="Stacked: map above, 3D below">
-                <svg viewBox="0 0 16 16" aria-hidden><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" /><line x1="1.5" y1="8" x2="14.5" y2="8" /></svg>
-              </button>
+            <span key={v.id} className="view-item">
+              <button aria-pressed={view === v.id} onClick={() => set({ view: v.id })}>{v.label}</button>
+              {/* A floating menu under "Map + 3D" chooses its layout. Narrow screens always stack. */}
+              {v.id === 'split' && view === 'split' && !narrow && (
+                <span className="layout-menu" role="group" aria-label="Map + 3D layout">
+                  <button aria-pressed={!stacked} onClick={() => setLayout(false)} title="Map on the left, 3D on the right">
+                    <svg viewBox="0 0 16 16" aria-hidden><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" /><line x1="8" y1="2.5" x2="8" y2="13.5" /></svg>
+                    Side by side
+                  </button>
+                  <button aria-pressed={stacked} onClick={() => setLayout(true)} title="Map above, 3D below">
+                    <svg viewBox="0 0 16 16" aria-hidden><rect x="1.5" y="2.5" width="13" height="11" rx="1.5" /><line x1="1.5" y1="8" x2="14.5" y2="8" /></svg>
+                    Stacked
+                  </button>
+                </span>
+              )}
             </span>
-          )}
+          ))}
         </div>
         <button className="help-btn" aria-pressed={guide !== null} onClick={() => set({ guide: 0, rulesOpen: false })} title="A step-by-step tour: draw a plot and read the result">
           <span aria-hidden>▶</span>Tour
