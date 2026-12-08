@@ -34,6 +34,7 @@ function toContext(data: Surroundings, frame: Frame, plot: Ring): ContextData {
 
 export function Scene3D() {
   const host = useRef<HTMLDivElement>(null)
+  const label = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<PlotScene | null>(null)
   const [ready, setReady] = useState(false)
   const [broken, setBroken] = useState(false)
@@ -58,6 +59,7 @@ export function Scene3D() {
         if (cancelled) return scene.dispose()
         sceneRef.current = scene
         scene.setHover(setHover)
+        scene.setLabel(label.current)
         ;(window as unknown as { __scene?: PlotScene }).__scene = scene
         setReady(true)
       })
@@ -139,6 +141,15 @@ export function Scene3D() {
   return (
     <div className="scene" data-tour="scene">
       <div ref={host} className="scene-canvas" aria-label="3D view of the plot, the allowed space and the design" />
+      {/* One element for the life of the scene: the scene moves it over the roof of the design. */}
+      <div ref={label} className="design-label" aria-hidden>
+        {selected?.floors.length ? (
+          <div className="design-label-pill">
+            <strong>✦ Your building</strong>
+            <span>{selected.floors.length} floors · {Math.round(selected.floors[selected.floors.length - 1].top)} m</span>
+          </div>
+        ) : null}
+      </div>
       {hover && (
         <div className="hover-tip" style={{ left: hover.x + 14, top: hover.y + 14 }}>{hover.text}</div>
       )}

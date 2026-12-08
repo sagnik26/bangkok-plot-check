@@ -188,7 +188,7 @@ Changed on 9 Dec 2026: the 3D view is a warm model city, after the vgpu modular-
 
 Sizes in 3D: one window bay is 3.2 m wide. One storey is 3 m high.
 
-The design is a study model, not a real building (changed on 9 Dec 2026). The surroundings have windows. The design has smooth walls in the colour of its use, a white line at each floor and dark edges. A part that another building hides shows through as a ghost (40%). The design is the brightest object in the view.
+The design is a study model, not a real building (changed on 9 Dec 2026). The surroundings have windows. The design has smooth walls in the colour of its use, a white line at each floor and dark edges. A part that another building hides shows through as a ghost (40%). The design is the brightest object in the view. A label "✦ Your building" with the floors and height floats over its roof. The label follows the view, moves gently up and down (not with reduced motion), and does not take the pointer.
 
 The shader draws the windows. Each window has a smooth edge one pixel wide. A far wall shows the average colour of its pattern. A thin dark line marks each floor. Walls are darker near the ground.
 
