@@ -9,7 +9,7 @@ Live link: not deployed yet.
 ## What it does
 
 1. Draw a plot of any shape on the map, or open a demo plot.
-2. Click each edge that faces a road, and enter the road width.
+2. Check the road edges. The tool guesses them from the map data and labels each guess. Click an edge to add or remove a road, and enter the real width.
 3. Select condominium or office.
 
 The tool then shows:
@@ -79,6 +79,7 @@ The first three folders do not import React or three.js.
 - All walls have windows.
 - The road boundary is on the plot edge.
 - More open space has 60% of the largest footprint, or less. The tower has 35% of the plot, or less.
+- Road guess: an edge faces a road if a road line is within 20 m outside it, about parallel, with no building between. Widths come from the road class (small road 8 m, local 12 m, secondary 16 m, main 20 m). Service lanes are not guessed, because they are often private.
 
 ## Known limits
 

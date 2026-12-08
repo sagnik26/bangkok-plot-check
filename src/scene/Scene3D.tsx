@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSolved } from '../app/solver'
 import { covered } from '../app/layout'
 import { useStore } from '../app/store'
-import { toLocal, type Frame } from '../geometry/project'
+import { makeFrame, toLocal, type Frame } from '../geometry/project'
 import { centroid, pointInRing } from '../geometry/measure'
 import type { LngLat, Ring } from '../rules/types'
 import { loadSurroundings, type Surroundings } from '../site/surroundings'
@@ -41,7 +41,7 @@ export function Scene3D() {
   const [attempt, setAttempt] = useState(0)
 
   const { ring, roads, result, frame, busy, zone } = useSolved()
-  const { design, showEnvelope, showSurroundings, demo, plot, set, type, view, leftOpen, rightOpen } = useStore()
+  const { design, showEnvelope, showSurroundings, demo, plot, set, type, view, leftOpen, rightOpen, mapCentre, drawing, startDrawing } = useStore()
   const [hover, setHover] = useState<{ text: string; x: number; y: number } | null>(null)
   const side = covered(view, leftOpen, rightOpen, '3d')
 
@@ -73,13 +73,15 @@ export function Scene3D() {
   }, [])
 
   // Load surroundings again only when the plot moves to another place (about 100 m).
-  const key = plot ? `${demo ?? ''}|${plot[0][0].toFixed(3)},${plot[0][1].toFixed(3)}` : ''
+  // With no plot, show the place at the centre of the map.
+  const key = plot ? `${demo ?? ''}|${plot[0][0].toFixed(3)},${plot[0][1].toFixed(3)}` : `map|${mapCentre[0].toFixed(3)},${mapCentre[1].toFixed(3)}`
   useEffect(() => {
-    if (!plot) return setContext(null)
     let cancelled = false
     setContextState('loading')
-    const centre: LngLat = [plot.reduce((s, p) => s + p[0], 0) / plot.length, plot.reduce((s, p) => s + p[1], 0) / plot.length]
-    const load = demo ? saved[demo]().then((m) => m.default as unknown as Surroundings) : loadSurroundings(centre)
+    const centre: LngLat = plot
+      ? [plot.reduce((s, p) => s + p[0], 0) / plot.length, plot.reduce((s, p) => s + p[1], 0) / plot.length]
+      : mapCentre
+    const load = plot && demo ? saved[demo]().then((m) => m.default as unknown as Surroundings) : loadSurroundings(centre)
     load
       .then((data) => {
         if (cancelled) return
@@ -114,8 +116,10 @@ export function Scene3D() {
 
   useEffect(() => {
     if (!ready) return
-    sceneRef.current?.setContext(context && frame && ring ? toContext(context.data, frame, ring) : null)
-  }, [ready, context, frame, ring])
+    const empty = !plot && context?.key.startsWith('map|')
+    const place = empty ? makeFrame([mapCentre]) : frame
+    sceneRef.current?.setContext(context && place && (ring || empty) ? toContext(context.data, place, ring ?? []) : null)
+  }, [ready, context, frame, ring, plot, mapCentre])
 
   useEffect(() => {
     if (ready) sceneRef.current?.setVisible(showEnvelope, showSurroundings)
@@ -135,6 +139,15 @@ export function Scene3D() {
       {hover && (
         <div className="hover-tip" style={{ left: hover.x + 14, top: hover.y + 14 }}>{hover.text}</div>
       )}
+      {!plot && !drawing && !broken && (
+        <div className="scene-empty" style={{ left: `calc(50% + ${(side.left - side.right) / 2}px)` }}>
+          <div className="guide">
+            <strong>No plot yet</strong>
+            <p>This is the area at the centre of the map. Draw a plot inside a brown ย.9 area to see what you can build.</p>
+            <button className="primary" onClick={startDrawing}>Draw a plot</button>
+          </div>
+        </div>
+      )}
       {plot && !broken && !selected?.floors.length && (
         <div className="scene-empty" style={{ left: `calc(50% + ${(side.left - side.right) / 2}px)` }}>
           {designFails ? (
@@ -152,8 +165,8 @@ export function Scene3D() {
 
       <div className="scene-status" role="status" style={{ left: visible.left }}>
         {busy && <span>Updating…</span>}
-        {plot && contextState === 'loading' && <span>Loading surroundings…</span>}
-        {plot && contextState === 'failed' && (
+        {contextState === 'loading' && <span>Loading surroundings…</span>}
+        {contextState === 'failed' && (
           <span>Surroundings are not available. <button onClick={() => setAttempt(attempt + 1)}>Retry</button></span>
         )}
       </div>

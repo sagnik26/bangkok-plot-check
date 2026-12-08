@@ -35,7 +35,16 @@ export function useGuide() {
   if (!shape && inside) {
     steps.push(s.roads.length
       ? { label: 'A road edge is marked', state: 'ok' }
-      : { label: 'A road edge is marked', state: 'todo', help: 'Click the plot edge that faces a road. It turns orange.' })
+      : {
+          label: 'A road edge is marked',
+          state: 'todo',
+          help:
+            s.roadSearch === 'searching'
+              ? 'Looking for public roads next to the plot in the map data…'
+              : s.roadSearch === 'none'
+                ? 'The map data shows no public road next to the plot. Click the plot edge that faces a road. It turns orange.'
+                : 'Click the plot edge that faces a road. It turns orange.',
+        })
   }
 
   if (!shape && inside && s.roads.length && result?.ok) {

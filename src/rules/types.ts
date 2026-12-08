@@ -6,7 +6,8 @@ export type Poly = { outer: Ring; holes: Ring[] }
 
 export type BuildingType = 'condo' | 'office'
 
-export type RoadEdge = { edge: number; width: number }
+/** guess: the map road class, if the tool guessed this edge and the user did not change it. */
+export type RoadEdge = { edge: number; width: number; guess?: string }
 
 export type Assumptions = {
   condoFloor: number

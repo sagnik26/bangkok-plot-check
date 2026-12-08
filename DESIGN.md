@@ -43,7 +43,7 @@ Changed on 8 Dec 2026 after user feedback: the first layout had fixed side colum
 | Step | Controls |
 |---|---|
 | 1. Draw the plot | Draw a plot / Draw again, Clear; area and zone in one line |
-| 2. Mark the roads | click edges on the map; one width field for each road |
+| 2. Mark the roads | the tool guesses road edges from the map data and labels them "guess"; click edges to change; one width field for each road |
 | 3. Choose the building | Condo or Office |
 | More options (closed) | the 60 m² unit or station switch, and the assumptions |
 

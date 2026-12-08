@@ -23,6 +23,11 @@ type State = {
   rightOpen: boolean
   /** Ask the map to move. n changes for each request. */
   focus: { n: number; points: LngLat[] }
+  /** Map centre, rounded to about 100 m. The 3D view shows this place when there is no plot. */
+  mapCentre: LngLat
+  /** Search of the map data for roads next to a new plot. */
+  roadSearch: 'idle' | 'searching' | 'found' | 'none' | 'failed'
+  findRoads: () => Promise<void>
 
   loadDemo: (id: DemoId) => void
   startDrawing: () => void
@@ -36,7 +41,7 @@ type State = {
   removeCorner: (i: number) => void
   toggleRoad: (edge: number) => void
   setRoadWidth: (edge: number, width: number) => void
-  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'showEnvelope' | 'showSurroundings' | 'leftOpen' | 'rightOpen'>>) => void
+  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'showEnvelope' | 'showSurroundings' | 'leftOpen' | 'rightOpen' | 'mapCentre'>>) => void
   moveTo: (points: LngLat[]) => void
 }
 
@@ -59,23 +64,45 @@ export const useStore = create<State>((set, get) => ({
   leftOpen: true,
   rightOpen: true,
   focus: { n: 1, points: first.ring },
+  mapCentre: first.ring[0],
+  roadSearch: 'idle',
 
   loadDemo: (id) => {
     const d = DEMOS.find((x) => x.id === id)!
-    set({ plot: d.ring, roads: d.roads, demo: id, drawing: null, design: 'max', focus: { n: get().focus.n + 1, points: d.ring } })
+    set({ roadSearch: 'idle', plot: d.ring, roads: d.roads, demo: id, drawing: null, design: 'max', focus: { n: get().focus.n + 1, points: d.ring } })
   },
   // Drawing needs the map. Split keeps the 3D view visible too.
   startDrawing: () => set((s) => ({ drawing: [], view: s.view === '3d' ? 'split' : s.view })),
   addPoint: (p) => set((s) => (s.drawing ? { drawing: [...s.drawing, p] } : {})),
   undoPoint: () => set((s) => (s.drawing ? { drawing: s.drawing.slice(0, -1) } : {})),
-  finishDrawing: () =>
-    set((s) =>
-      s.drawing && s.drawing.length >= 3
-        ? { plot: s.drawing, roads: [], demo: null, drawing: null, design: 'max', view: s.view === 'map' ? 'split' : s.view, focus: { n: s.focus.n + 1, points: s.drawing } }
-        : {},
-    ),
+  finishDrawing: () => {
+    const s = get()
+    if (!s.drawing || s.drawing.length < 3) return
+    set({ plot: s.drawing, roads: [], demo: null, drawing: null, design: 'max', view: s.view === 'map' ? 'split' : s.view, focus: { n: s.focus.n + 1, points: s.drawing } })
+    void get().findRoads()
+  },
+  findRoads: async () => {
+    const plot = get().plot
+    if (!plot) return
+    set({ roadSearch: 'searching' })
+    try {
+      // Loaded on demand: the tile reader is not needed for the first screen.
+      const [{ loadSurroundings }, { guessRoads }] = await Promise.all([import('../site/surroundings'), import('../site/roadGuess')])
+      const centre: LngLat = [plot.reduce((a, p) => a + p[0], 0) / plot.length, plot.reduce((a, p) => a + p[1], 0) / plot.length]
+      const found = guessRoads(plot, await loadSurroundings(centre))
+      if (get().plot !== plot) return // the plot changed during the search
+      // Keep the roads that the user marked or changed. Replace only earlier guesses.
+      set((x) => {
+        const own = x.roads.filter((r) => !r.guess)
+        const roads = [...own, ...found.filter((g) => !own.some((r) => r.edge === g.edge))].sort((a, b) => a.edge - b.edge)
+        return { roads, roadSearch: found.length ? 'found' : 'none' }
+      })
+    } catch {
+      if (get().plot === plot) set({ roadSearch: 'failed' })
+    }
+  },
   cancelDrawing: () => set({ drawing: null }),
-  clear: () => set({ plot: null, roads: [], demo: null, drawing: null }),
+  clear: () => set({ plot: null, roads: [], demo: null, drawing: null, roadSearch: 'idle' }),
   moveCorner: (i, p) => set((s) => (s.plot ? { plot: s.plot.map((q, k) => (k === i ? p : q)), demo: null } : {})),
   insertCorner: (edge, p) =>
     set((s) => {
@@ -102,9 +129,10 @@ export const useStore = create<State>((set, get) => ({
     set((s) => ({
       roads: s.roads.some((r) => r.edge === edge)
         ? s.roads.filter((r) => r.edge !== edge)
-        : [...s.roads, { edge, width: s.roads.at(-1)?.width ?? DEFAULT_ROAD }].sort((a, b) => a.edge - b.edge),
+        : [...s.roads, { edge, width: DEFAULT_ROAD }].sort((a, b) => a.edge - b.edge),
     })),
-  setRoadWidth: (edge, width) => set((s) => ({ roads: s.roads.map((r) => (r.edge === edge ? { ...r, width } : r)) })),
+  // A width that the user enters is no longer a guess.
+  setRoadWidth: (edge, width) => set((s) => ({ roads: s.roads.map((r) => (r.edge === edge ? { edge, width } : r)) })),
   set: (patch) => set(patch),
   moveTo: (points) => set((s) => ({ focus: { n: s.focus.n + 1, points } })),
 }))

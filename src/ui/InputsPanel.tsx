@@ -58,14 +58,23 @@ export function InputsPanel() {
       </Step>
 
       <Step n={2} title="Mark the roads" done={s.roads.length > 0}>
-        {!s.roads.length && <p className="hint">Click each plot edge on the map that faces a road. It turns orange.</p>}
+        {s.roadSearch === 'searching' && !s.roads.length && <p className="hint">Looking for public roads next to the plot in the map data…</p>}
+        {s.roadSearch === 'none' && !s.roads.length && <p className="hint warn-text">The map data shows no public road next to the plot. Click the plot edge that faces a road.</p>}
+        {s.roadSearch === 'failed' && !s.roads.length && <p className="hint warn-text">The map data did not load. Click the plot edge that faces a road.</p>}
+        {!s.roads.length && (s.roadSearch === 'idle' || s.roadSearch === 'found') && <p className="hint">Click each plot edge on the map that faces a road. It turns orange.</p>}
         {s.roads.map((r, i) => (
-          <div className="road" key={r.edge}>
-            <NumberField label={`Road ${i + 1} width`} value={r.width} min={3} max={100} step={0.5} unit="m" onChange={(v) => s.setRoadWidth(r.edge, v)} />
-            <button className="ghost" onClick={() => s.toggleRoad(r.edge)} aria-label={`Remove road ${i + 1}`} title="Remove">✕</button>
+          <div key={r.edge}>
+            <div className="road">
+              <NumberField label={`Road ${i + 1} width`} value={r.width} min={3} max={100} step={0.5} unit="m" onChange={(v) => s.setRoadWidth(r.edge, v)} />
+              <button className="ghost" onClick={() => s.toggleRoad(r.edge)} aria-label={`Remove road ${i + 1}`} title="Remove">✕</button>
+            </div>
+            {r.guess && <p className="guess-note">Guessed from the map: {r.guess}. Check the edge and enter the real width.</p>}
           </div>
         ))}
-        {s.roads.length > 0 && <p className="hint small">Click another edge to add a road.{s.demo ? ' Example widths are estimates.' : ''}</p>}
+        {s.roads.length > 0 && <p className="hint small">Click an edge on the map to add or remove a road.{s.demo ? ' Example widths are estimates.' : ''}</p>}
+        {s.plot && !s.demo && s.roadSearch !== 'searching' && (
+          <button className="ghost small-btn" onClick={() => void s.findRoads()}>Guess the roads again</button>
+        )}
       </Step>
 
       <Step n={3} title="Choose the building" done>

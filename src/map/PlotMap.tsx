@@ -133,6 +133,14 @@ export function PlotMap() {
     }
     window.addEventListener('mouseup', release)
 
+    map.on('moveend', () => {
+      const c = map.getCenter()
+      const round = (v: number) => Math.round(v * 1000) / 1000
+      const next: LngLat = [round(c.lng), round(c.lat)]
+      const now = useStore.getState().mapCentre
+      if (next[0] !== now[0] || next[1] !== now[1]) useStore.getState().set({ mapCentre: next })
+    })
+
     map.on('click', (e) => {
       const s = useStore.getState()
       if (s.drawing) {
@@ -192,7 +200,7 @@ export function PlotMap() {
     set('edges', ring.map((p, i) => {
       const road = roads.findIndex((r) => r.edge === i)
       const length = dist(toLocal(frame!, p), toLocal(frame!, next(i)))
-      const label = road >= 0 ? `Road ${road + 1} · ${roads[road].width} m` : `${length.toFixed(0)} m`
+      const label = road >= 0 ? `Road ${road + 1} · ${roads[road].width} m${roads[road].guess ? ' (guess)' : ''}` : `${length.toFixed(0)} m`
       return feature({ type: 'LineString', coordinates: [p, next(i)] }, { edge: i, road: road >= 0, label })
     }))
     set('corners', drawing ? [] : ring.map((p, i) => feature({ type: 'Point', coordinates: p }, { i })))

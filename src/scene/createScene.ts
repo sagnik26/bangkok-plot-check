@@ -116,7 +116,7 @@ export async function createScene(host: HTMLElement) {
 
   return {
     setSite(ring: Ring | null, roads: RoadEdge[]) {
-      size = ring ? Math.max(...ring.map((p) => Math.hypot(p.x, p.y))) * 2 : 60
+      size = ring ? Math.max(...ring.map((p) => Math.hypot(p.x, p.y))) * 2 : 160
       replace(groups.site, ring ? buildSite(ring, roads) : [])
     },
     setEnvelope(floors: Floor[] | null) {
