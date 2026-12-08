@@ -15,10 +15,12 @@ Live link: not deployed yet.
 The tool then shows:
 
 - the rules that apply, each with its clause (**Rules** in the header)
-- the allowed space in 3D, between the real buildings and roads
+- the allowed space in 3D, between the real buildings and roads, in a light model-city style
 - up to three designs: Maximum area, More open space and Tower
 - a pass/fail checklist and a floor table for each design
 - one sentence about what limits the plot
+
+In **Map + 3D**, drag the bar between the two views to change their sizes.
 
 All results update without a reload. The browser keeps your plot, roads, building type and options after a reload (localStorage). **Clear** removes the plot.
 
@@ -62,7 +64,7 @@ The tool tries many floor counts, parking floor counts and footprint sizes. It b
 | `src/site` | zone check, surroundings, road guess, demo plots |
 | `src/state` | inputs (Zustand), the link to the worker, tour logic |
 | `src/components` | shared UI parts |
-| `src/features` | inputs, results, rules table, map, 3D view, tour |
+| `src/features` | inputs, results, rules table, map, 3D view (with the city style), tour |
 | `src/app` | page layout and styles |
 
 Imports go one way: logic → `state` → `components` → `features` → `app`. `tests/layers.test.ts` fails on an import against this order. The same test fails on an import cycle. CI runs lint, the type check, these import checks, the tests and the build on each pull request. [docs/IMPORT-RULES.md](docs/IMPORT-RULES.md) gives the full rules.
@@ -95,7 +97,7 @@ The first three folders do not import React or three.js.
 - A design is one building. There is no podium with a tower.
 - The tool does not check the planting. It shows the required area.
 - Some tall designs on odd plots have more floors than a developer would build.
-- Most surrounding building heights are estimates in the map data.
+- Most surrounding buildings have no height in the map data. The 3D view invents a height from the building size. These heights are only for the picture. Do not use them for shadows or views.
 - Not covered: FAR bonus, water-body setbacks, corner splays, area height controls, environmental assessment, the corner height allowance, and roads 80 m or wider.
 
 ## Documents

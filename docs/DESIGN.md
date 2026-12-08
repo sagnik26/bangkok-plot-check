@@ -1,6 +1,6 @@
 # Design: UI and UX
 
-Status on 8 Dec 2026: built. We tested it in Chrome at 1440 and 1100 px.
+Status on 8 Dec 2026: built. We tested it in Chrome at 1440, 1200 and 1100 px.
 
 [PRD.md](PRD.md) gives the user and the flows. [SPEC.md](SPEC.md) gives the behaviour and the rules.
 
@@ -40,6 +40,7 @@ Changed on 8 Dec 2026 after user feedback: the first layout had fixed side colum
 - Each panel collapses to a small button.
 - The map and the 3D camera move their centre to the part that the panels do not cover.
 - Below 1280 px, Map + 3D shows the map above the 3D view.
+- In Map + 3D, a bar between the map and the 3D view changes their sizes. Drag it, or use the arrow keys. Double-click resets it. The tool keeps the size for the next visit.
 
 ## Guide
 
@@ -91,7 +92,12 @@ A step shows a green tick when it is complete.
 - Show the plot outline, the edge lengths and the road edge numbers.
 
 **3D**
-- Surroundings in light grey, with no detail.
+- Surroundings in soft colours, with windows, roofs, road markings, trees and shadows.
+- Only the building outlines and the road lines come from the map data.
+- Most buildings have no height in the map data. For these, the tool invents a height from the size of the building, like a model city. The hover text says which heights are invented.
+- The selected design uses the same style: walls with windows, a light slab at each floor, a roof with equipment. It keeps its own colours: blue glass for an office, blue windows for a condo, a dark open base for parking and a blue roof.
+- The road widths are assumed from the road type. The other details are illustrative, and the legend says so.
+- No tree comes near the plot.
 - The allowed space as a transparent volume with clear edges.
 - The selected design inside it, floor by floor.
 - Parking floors in grey. Condo or office floors in colour.
@@ -152,10 +158,48 @@ Added on 8 Dec 2026. The card "⚠ No building yet" (or "One more step") names t
 | `--pass` | `#15803D` | pass |
 | `--fail` | `#B91C1C` | fail |
 | `--zone` | `#8B5E3C` at 25% | ย.9 shade (brown, as on the official map) |
-| `--context` | `#D6D9DE` | surrounding buildings |
 | `--floor` | `#60A5FA` | condo or office floors |
 | `--parking` | `#9CA3AF` | parking floors |
 | `--garden` | `#86EFAC` | open space |
+
+| `--line` | `#E5E7EB` | borders and the gap between the map and the 3D view |
+
+### 3D city style
+
+Changed on 9 Dec 2026: the 3D view is a warm model city, after the vgpu modular-city example. The surroundings use warm colours with no blue, so the blue design is the strongest colour in the view.
+
+| Part | Colours | Use |
+|---|---|---|
+| Background | `#EEE9DF` | 3D view |
+| Ground | `#E4DED5` | ground around the plot |
+| Surrounding walls | `#EFE5CF`, `#E0C9A0`, `#F1ECE2`, `#E8D5B0`, `#E6DCCB` (most); accents `#DFA999`, `#BCCAA6`, `#E3BB78`, `#D4896A` | one colour for each building, chosen from its position |
+| Surrounding windows | `#55636E` to `#7A8995` | a small change of shade for each window |
+| Pitched roofs | `#B5532F`, `#C4643A`, `#A84A2C`, `#BD5A34` | small houses with four corners |
+| Flat roofs | `#CFC8BB`, roof box `#8E8A82` | all other surrounding buildings |
+| Surrounding roads | asphalt `#7D7A76`, yellow dashes `#F0D98C` | dashes on roads 6 m or wider |
+| Trees | `#6F8F4E`, `#5F8248`, `#7F9A55`, `#58773F` | along roads; none within 16 m of the plot |
+| Office walls | glass `#6F9FD8` to `#3A6AA8`, two panes per bay, frames `#DBE4EE` | design, office |
+| Condo walls | wall `#EEF3FA`, window `#4F86D1` to `#3F6FB5`, rail `#7F97B3` | design, condo |
+| Parking walls | wall `#C3C8CF`, open band `#5F6772` | design, parking floors |
+| Design slab, roof, equipment | `#F3F5F8`, `#A9C4E8`, `#9AA6B3` | a slab at each floor; the roof of the design |
+| Plot, your roads, allowed space | `#9FDCAE`, `#D9A05B`, `--accent` at 9% | unchanged |
+
+Sizes in 3D: one window bay is 3.2 m wide. One storey is 3 m high. A slab is 0.45 m thick.
+
+The shader draws the windows. Each window has a smooth edge one pixel wide. A far wall shows the average colour of its pattern. A thin dark line marks each floor. Walls are darker near the ground.
+
+Camera and light:
+- A 30° lens from further away, so the view looks like a model.
+- A sky light and one warm sun with soft shadows. ACES tone mapping at exposure 1.15.
+- Tilt-shift: the top and bottom of the view are a little out of focus. A soft vignette (16%) darkens the corners.
+- The view draws again only when something changes.
+
+### Controls that float
+
+- Panels, the 3D tool bar and the legend: white at 92%, radius 8–10 px, shadow `0 1px 4px #0001`.
+- The Map + 3D resizer: a 12 px wide hit area and a white grip of 6 × 44 px. The line shows `--accent` on hover and on keyboard focus.
+
+### Type and space
 
 - Font: the system font, with `Noto Sans Thai` as a fallback.
 - Sizes: 13 px labels, 14 px text, 28 px key number.

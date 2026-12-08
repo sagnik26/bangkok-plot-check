@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
+import { savedSplit, SplitHandle } from './SplitHandle'
 import { InputsPanel } from '../features/inputs/InputsPanel'
 import { ResultsPanel } from '../features/results/ResultsPanel'
 import { RulesModal } from '../features/rules-modal/RulesModal'
@@ -18,6 +19,7 @@ const VIEWS: { id: View; label: string }[] = [
 
 export function App() {
   const { view, set, leftOpen, rightOpen, guide, rulesOpen } = useStore()
+  const [split, setSplit] = useState(savedSplit)
   return (
     <div className="app">
       <header>
@@ -38,9 +40,10 @@ export function App() {
         </button>
       </header>
       <main className={`${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'}`}>
-        <section className={`views view-${view}`}>
+        <section className={`views view-${view}`} style={{ '--split': `${split * 100}%` } as React.CSSProperties}>
           <Suspense fallback={<div className="map loading">Loading the map…</div>}><PlotMap /></Suspense>
           <Suspense fallback={<div className="scene loading">Loading 3D…</div>}><Scene3D /></Suspense>
+          {view === 'split' && <SplitHandle split={split} onChange={setSplit} />}
         </section>
         <InputsPanel />
         <ResultsPanel />
