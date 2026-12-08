@@ -141,8 +141,9 @@ export function Storyboard() {
     const key = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest?.('input')) return
       if (e.key === 'Escape') closeStory()
+      if (story === 0) return // the welcome step has only Start and Skip
       if (e.key === 'ArrowRight') set({ story: Math.min(story + 1, (scenes?.length ?? 1) - 1) })
-      if (e.key === 'ArrowLeft') set({ story: Math.max(story - 1, 0) })
+      if (e.key === 'ArrowLeft') set({ story: Math.max(story - 1, 1) })
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
@@ -172,11 +173,16 @@ export function Storyboard() {
       {i === 1 && <p className="clause">Figures checked on 8 Dec 2026 against copies of the legal texts from the Association of Siamese Architects. Not legal advice.</p>}
       <div className="story-nav">
         {first ? <button onClick={() => closeStory()}>Skip</button> : <button onClick={() => set({ story: i - 1 })}>Back</button>}
-        <div className="dots" aria-hidden>
-          {scenes.map((_, k) => <button key={k} className={k === i ? 'on' : ''} onClick={() => set({ story: k })} tabIndex={-1} />)}
-        </div>
+        {/* The progress dots show only after Start. They skip the welcome step. */}
+        {!first && (
+          <div className="dots" role="group" aria-label="Steps">
+            {scenes.slice(1).map((_, k) => (
+              <button key={k} className={k + 1 === i ? 'on' : ''} onClick={() => set({ story: k + 1 })} aria-label={`Step ${k + 1}`} aria-current={k + 1 === i ? 'step' : undefined} />
+            ))}
+          </div>
+        )}
         {last ? (
-          <button className="primary" onClick={() => closeStory()}>Done</button>
+          <button className="primary" onClick={() => closeStory()}>Finish</button>
         ) : (
           <button className="primary" onClick={() => set({ story: i + 1 })}>{first ? 'Start' : 'Next'}</button>
         )}
