@@ -6,11 +6,10 @@ import { makeFrame, toLocal, type Frame } from '../../geometry/project'
 import { centroid, pointInRing } from '../../geometry/measure'
 import type { LngLat, Ring } from '../../rules/types'
 import { loadSurroundings, type Surroundings } from '../../site/surroundings'
+import { CLASS_WIDTH } from '../../site/roadGuess'
 import type { ContextData } from './buildSurroundings'
 import { createScene, type PlotScene } from './createScene'
 import { PlotGuide } from '../../components/PlotGuide'
-
-const ROAD_WIDTH: Record<string, number> = { motorway: 20, trunk: 18, primary: 16, secondary: 13, tertiary: 10, minor: 6, service: 3.5, track: 3 }
 
 const saved = {
   a: () => import('../../../constants/data/surroundings/a.json'),
@@ -27,7 +26,8 @@ function toContext(data: Surroundings, frame: Frame, plot: Ring): ContextData {
       })
       // Existing buildings on the plot are removed for the new project.
       .filter((b) => b.poly.outer.length > 2 && !pointInRing(centroid(b.poly.outer), plot)),
-    roads: data.roads.map((r) => ({ width: ROAD_WIDTH[r.kind] ?? 5, line: local(r.line) })),
+    // The same assumed widths as the road guess, so that the two agree.
+    roads: data.roads.map((r) => ({ width: CLASS_WIDTH[r.kind] ?? 5, line: local(r.line) })),
     plot,
   }
 }
@@ -181,7 +181,7 @@ export function Scene3D() {
           <li title="The building must stay inside this shape"><i className="outline" />Allowed space</li>
           <li title="Your plot. The green part outside the building is open space."><i style={{ background: '#9fdcae' }} />Plot / open space</li>
           <li title="The roads that you marked, at the width that you entered"><i style={{ background: '#d9a05b' }} />Your roads</li>
-          <li title="Outlines and heights from OpenStreetMap. Colours, windows, roofs and trees are illustrative."><i style={{ background: '#e8ddc9' }} />Surroundings (illustrative)</li>
+          <li title="Outlines and roads from OpenStreetMap. Heights are mostly placeholders, not measured. Colours, windows, roofs and trees are illustrative."><i style={{ background: '#e8ddc9' }} />Surroundings (illustrative)</li>
         </ul>
         <div className="scene-tools">
           <button onClick={() => sceneRef.current?.resetView()} title="Show the whole building again">Reset view</button>

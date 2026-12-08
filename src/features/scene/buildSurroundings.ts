@@ -215,7 +215,7 @@ export function buildContext(data: ContextData): THREE.Object3D[] {
   ground.receiveShadow = true
   ground.userData = { tip: 'Ground around the plot' }
 
-  const building = 'Existing building. Outline and height from OpenStreetMap (height is often an estimate). Colour, windows and roof are illustrative.'
+  const building = 'Existing building. Outline from OpenStreetMap. The height is mostly a placeholder, not measured. Colour, windows and roof are illustrative.'
   return [
     ground,
     ...mesh(wallParts, m.wall, building, { cast: true, receive: true }),

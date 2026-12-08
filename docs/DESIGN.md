@@ -92,7 +92,8 @@ A step shows a green tick when it is complete.
 
 **3D**
 - Surroundings in soft colours, with windows, roofs, road markings, trees and shadows.
-- Only the building outlines, the heights and the road lines come from the map data. The rest is illustrative, and the legend says so.
+- Only the building outlines and the road lines come from the map data. The heights are mostly placeholders, not measured.
+- The road widths are assumed from the road type. The other details are illustrative, and the legend says so.
 - No tree comes near the plot.
 - The allowed space as a transparent volume with clear edges.
 - The selected design inside it, floor by floor.
