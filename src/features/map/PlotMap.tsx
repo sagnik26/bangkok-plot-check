@@ -104,7 +104,12 @@ export function PlotMap() {
     mapRef.current = map
     map.addControl(new NavigationControl({ showCompass: false }), 'bottom-right')
     map.addControl(new ScaleControl({}), 'bottom-left')
-    const observer = new ResizeObserver(() => map.resize())
+    // A resize clears the canvas. Draw again at once, before the browser paints, or a drag of the
+    // split bar shows an empty map for one frame at each step (flicker).
+    const observer = new ResizeObserver(() => {
+      map.resize()
+      if (map.isStyleLoaded()) map.redraw()
+    })
     observer.observe(element.current!)
     let loaded = false
     map.on('error', () => !loaded && setFailed(true))
