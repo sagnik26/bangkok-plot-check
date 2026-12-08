@@ -201,12 +201,18 @@ dl.numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margi
 .overlay-note { position: absolute; z-index: 4; left: 50%; bottom: 60px; transform: translateX(-50%); max-width: 420px; background: #111827e6; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
 .draw-note { position: absolute; z-index: 4; top: 10px; left: 50%; transform: translateX(-50%); background: #111827e6; color: #fff; padding: 7px 12px; border-radius: 8px; font-size: 13px; white-space: nowrap; }
 
+/* Stacked Map + 3D: the map above, the 3D view below. A choice on a wide screen, always below 1280 px (App adds the class). */
+.view-split.stacked { grid-template-columns: 1fr; grid-template-rows: minmax(0, var(--split, 50%)) minmax(0, 1fr); }
+.stacked .split-handle { top: var(--split, 50%); bottom: auto; left: 0; right: 0; width: auto; height: 12px; transform: translateY(-50%); cursor: row-resize; }
+.stacked .split-handle::before { inset: 5px 0; }
+.stacked .split-handle span { width: 44px; height: 6px; }
+.layout-switch { display: flex; gap: 1px; margin-left: 4px; padding-left: 5px; border-left: 1px solid var(--line); }
+.layout-switch button { padding: 3px 6px; display: grid; place-items: center; color: var(--muted); }
+.layout-switch svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.layout-switch button[aria-pressed='true'] { color: var(--accent); }
+
 @media (max-width: 1279px) {
   :root { --left: 270px; --right: 310px; }
-  .view-split { grid-template-columns: 1fr; grid-template-rows: minmax(0, var(--split, 50%)) minmax(0, 1fr); }
-  .split-handle { top: var(--split, 50%); bottom: auto; left: 0; right: 0; width: auto; height: 12px; transform: translateY(-50%); cursor: row-resize; }
-  .split-handle::before { inset: 5px 0; }
-  .split-handle span { width: 44px; height: 6px; }
 }
 @media (max-width: 899px) {
   header { flex-wrap: wrap; }

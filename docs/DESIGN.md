@@ -34,12 +34,13 @@ Changed on 8 Dec 2026 after user feedback: the first layout had fixed side colum
 - The map and the 3D view fill the screen under a thin header.
 - The header has three parts:
   - left: the name, a small "(Zone ย.9)" label and a **§ Rules** button. Rules opens a table of the zone ย.9 rules: the rule, the limit and the source clause.
-  - middle: the view switch (Map, Map + 3D, 3D, Section).
+  - middle: the view switch (Map, Map + 3D, 3D, Section). In Map + 3D on a wide screen, two icon buttons follow it: side by side and stacked.
   - right: a **Tour** button that opens the guide.
 - "Your plot" floats at the left. "What you can build" floats at the right.
 - Each panel collapses to a small button.
 - The map and the 3D camera move their centre to the part that the panels do not cover.
-- Below 1280 px, Map + 3D shows the map above the 3D view.
+- Map + 3D has two layouts: side by side (map at the left) and stacked (map above the 3D view). The user chooses on a wide screen, and the tool keeps the choice for the next visit (added on 9 Dec 2026). Below 1280 px, Map + 3D is always stacked and the layout buttons do not show.
+- After a change of layout, the map fits the plot again.
 - In Map + 3D, a bar between the map and the 3D view changes their sizes. Drag it, or use the arrow keys. Double-click resets it. The tool keeps the size for the next visit.
 
 ## Guide

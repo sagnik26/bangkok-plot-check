@@ -2,7 +2,7 @@ import { Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl, type Ge
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
-import { covered } from '../../state/layout'
+import { covered, useStacked } from '../../state/layout'
 import { useStore } from '../../state/store'
 import { makeFrame, toLocal } from '../../geometry/project'
 import { dist, ringArea } from '../../geometry/measure'
@@ -87,8 +87,9 @@ export function PlotMap() {
   const { plot, roads, drawing, focus, guide } = useStore()
   const view = useStore((x) => x.view), leftOpen = useStore((x) => x.leftOpen), rightOpen = useStore((x) => x.rightOpen)
   const side = covered(view, leftOpen, rightOpen, 'map')
-  // Map + 3D below 1280 px stacks the views, so the map is short. The card then hides its step list to keep the plot visible.
-  const short = view === 'split' && window.matchMedia('(max-width: 1279px)').matches
+  // A stacked Map + 3D makes the map short. The card then hides its step list to keep the plot visible.
+  const stacked = useStacked()
+  const short = view === 'split' && stacked
 
   useEffect(() => {
     const map = new MapLibre({
