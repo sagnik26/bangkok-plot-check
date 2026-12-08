@@ -136,6 +136,9 @@ small.pass { color: var(--pass); } small.fail { color: var(--fail); }
 }
 @media (max-width: 899px) {
   header { flex-wrap: wrap; }
+}
+/* Only on a phone are the panels too wide to float side by side. */
+@media (max-width: 639px) {
   .panel { max-height: 45%; }
   .panel.left, .panel.right { width: calc(100% - var(--gap) * 2); }
   .panel.right { top: auto; bottom: var(--gap); }
