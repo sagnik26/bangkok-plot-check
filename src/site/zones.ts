@@ -1,4 +1,4 @@
-import raw from '../../data/yor9-zones.geojson?raw'
+import raw from '../../constants/data/yor9-zones.geojson?raw'
 import { overlap, pathsArea, plotPaths, unionAll } from '../geometry/clip'
 import { makeFrame, toLngLat, toLocal } from '../geometry/project'
 import { centroid, pointSegment, ringArea } from '../geometry/measure'

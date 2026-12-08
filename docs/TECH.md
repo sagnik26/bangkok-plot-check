@@ -55,8 +55,10 @@ React panels          scene.update(result)
 
 ```
 gm-assignment/
-├── PRD.md  SPEC.md  TECH.md  PLAN.md  DESIGN.md  README.md
-├── data/                     zone shapes, demo plots, saved surroundings
+├── README.md
+├── docs/                     PRD, SPEC, TECH, PLAN and DESIGN
+├── assets/images/            design reference screenshots (not in the repo)
+├── constants/data/           zone shapes, demo plots, saved surroundings
 ├── index.html
 ├── src/
 │   ├── main.tsx

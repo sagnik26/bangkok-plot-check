@@ -17,7 +17,7 @@ const input = (over: Partial<SolveInput> = {}): SolveInput => ({
   ...over,
 })
 
-const demo = JSON.parse(readFileSync(new URL('../data/demo-plots.geojson', import.meta.url), 'utf8'))
+const demo = JSON.parse(readFileSync(new URL('../constants/data/demo-plots.geojson', import.meta.url), 'utf8'))
 const demoPlot = (i: number) => {
   const ring: LngLat[] = demo.features[i].geometry.coordinates[0].slice(0, -1)
   const frame = makeFrame(ring)

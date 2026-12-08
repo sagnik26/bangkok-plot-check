@@ -1,4 +1,4 @@
-import raw from '../../data/demo-plots.geojson?raw'
+import raw from '../../constants/data/demo-plots.geojson?raw'
 import type { LngLat, RoadEdge } from '../rules/types'
 
 export type DemoId = 'a' | 'c'

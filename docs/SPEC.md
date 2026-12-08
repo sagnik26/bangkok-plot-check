@@ -18,7 +18,7 @@ The tool covers condominium and office. Their limits are in [Rules](#rules-zone-
 
 Station distance is first a yes/no switch, with the default "no". We make it automatic from OSM only if time allows.
 
-## Demo plots (`data/demo-plots.geojson`)
+## Demo plots (`constants/data/demo-plots.geojson`)
 
 Both plots are inside ย.9 on the official 2013 land use layer of the city. The outlines come from OpenStreetMap. They are examples, not legal parcels.
 
@@ -49,7 +49,7 @@ The 2013 plan counts all floors in FAR. We found only one parking exemption, for
 - A parking floor is 3.0 m high (approved assumption).
 - With units of 60 m² or larger, the unit count is the area without parking ÷ 60 (approved assumption, highest possible count).
 
-## Zone data (`data/yor9-zones.geojson`)
+## Zone data (`constants/data/yor9-zones.geojson`)
 
 The file has 31 polygons from the BMA planning portal (`cpudgiportal.bangkok.go.th`, GI_Platform layer 13). The tool contains the file, so it does not depend on that server.
 

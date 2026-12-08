@@ -13,8 +13,8 @@ import { PlotGuide } from '../ui/PlotGuide'
 const ROAD_WIDTH: Record<string, number> = { motorway: 20, trunk: 18, primary: 16, secondary: 13, tertiary: 10, minor: 6, service: 3.5, track: 3 }
 
 const saved = {
-  a: () => import('../../data/surroundings/a.json'),
-  c: () => import('../../data/surroundings/c.json'),
+  a: () => import('../../constants/data/surroundings/a.json'),
+  c: () => import('../../constants/data/surroundings/c.json'),
 }
 
 function toContext(data: Surroundings, frame: Frame, plot: Ring): ContextData {

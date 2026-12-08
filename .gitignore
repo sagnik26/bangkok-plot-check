@@ -1,7 +1,9 @@
-ASSIGNMENT.md
-NOTES.md
+docs/ASSIGNMENT.md
+docs/NOTES.md
 transcripts/
-design-refs/
+# Third-party screenshots: not ours to publish. The folder stays.
+assets/images/*
+!assets/images/.gitkeep
 .claude/
 node_modules/
 dist/
