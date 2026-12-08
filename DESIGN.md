@@ -33,7 +33,7 @@ Changed on 8 Dec 2026 after user feedback: the first layout had fixed side colum
 
 - The map and the 3D view fill the screen under a thin header.
 - The header has three parts:
-  - left: the name and a **§ Rules** button. Rules opens a table of the zone ย.9 rules: the rule, the limit and the source clause.
+  - left: the name, a small "Zone ย.9 · very high-density residential" label and a **§ Rules** button. Rules opens a table of the zone ย.9 rules: the rule, the limit and the source clause.
   - middle: the view switch (Map, Map + 3D, 3D).
   - right: a **Tour** button that opens the guide.
 - "Your plot" floats at the left. "What you can build" floats at the right.
