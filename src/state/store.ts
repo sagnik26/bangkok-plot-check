@@ -134,7 +134,8 @@ export const useStore = create<State>()(
   drawing: null,
   design: 'max',
   view: FIRST_VISIT ? 'map' : 'split',
-  stacked: savedLayout() === 'stacked',
+  // Map + 3D starts stacked (map above the 3D view), unless the user chose side by side.
+  stacked: savedLayout() !== 'side',
   showEnvelope: true,
   showSurroundings: true,
   leftOpen: true,
