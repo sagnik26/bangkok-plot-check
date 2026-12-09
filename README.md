@@ -2,6 +2,8 @@
 
 # Bangkok Plot Check
 
+**Live:** [bangkok-plot-check.vercel.app](https://bangkok-plot-check.vercel.app)
+
 **What can you build on a plot in Bangkok zone ย.9?**
 Draw a plot. The tool shows the rules that apply, the allowed space in 3D and designs that pass each rule, for a condominium or an office.
 
