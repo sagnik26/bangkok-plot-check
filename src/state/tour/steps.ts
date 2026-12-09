@@ -79,7 +79,7 @@ export const STEPS: Step[] = [
     id: 'draw',
     target: 'draw',
     title: 'Start a plot',
-    body: () => 'The green plot on the map is in zone ย.9 and faces two roads. Click "Draw a plot", then click its corners.',
+    body: () => 'The green plot on the map is in zone ย.9 and faces two roads. Click the pulsing dot 1 on the map, or "Draw a plot", then click the corners in order.',
     kind: 'do',
     done: (c) => c.drawing,
     // A replay of the guide with a usable plot can keep that plot.

@@ -42,6 +42,11 @@ function addLayers(map: MapLibre) {
     layout: { 'text-field': 'Draw your plot here', 'text-font': FONT, 'text-size': 13, 'text-allow-overlap': true },
     paint: { 'text-color': '#14532d', 'text-halo-color': '#fff', 'text-halo-width': 2 },
   })
+  // A ring that pulses around the next corner to click. The guide animates its size.
+  map.addLayer({
+    id: 'suggest-pulse', type: 'circle', source: 'suggest-corners', filter: ['==', ['get', 'next'], true],
+    paint: { 'circle-radius': 14, 'circle-color': '#15803d', 'circle-opacity': 0.25, 'circle-stroke-color': '#15803d', 'circle-stroke-width': 2, 'circle-stroke-opacity': 0.6 },
+  })
   map.addLayer({
     id: 'suggest-corners', type: 'circle', source: 'suggest-corners',
     paint: { 'circle-radius': ['case', ['get', 'next'], 11, 8], 'circle-color': ['case', ['get', 'next'], '#15803d', '#fff'], 'circle-stroke-color': '#15803d', 'circle-stroke-width': 2 },
@@ -126,6 +131,15 @@ export function PlotMap() {
     let pending: { edge: number; x: number; y: number } | null = null
     const point = (e: MapMouseEvent): LngLat => [e.lngLat.lng, e.lngLat.lat]
     const hit = (e: MapMouseEvent, layer: string) => (map.getLayer(layer) ? map.queryRenderedFeatures(e.point, { layers: [layer] })[0] : undefined)
+    // A corner dot of the guide within 14 px of the pointer, if the guide shows them.
+    const guideDot = (e: MapMouseEvent) => {
+      if (!map.getLayer('suggest-corners')) return undefined
+      const box: [[number, number], [number, number]] = [[e.point.x - 14, e.point.y - 14], [e.point.x + 14, e.point.y + 14]]
+      const dot = map.queryRenderedFeatures(box, { layers: ['suggest-corners'] })[0]
+      return dot ? { at: (dot.geometry as GeoJSON.Point).coordinates as LngLat, n: Number(dot.properties.n) } : undefined
+    }
+    // While the guide shows the dots, a click near a dot uses the exact corner of the dot.
+    const snapped = (e: MapMouseEvent): LngLat => guideDot(e)?.at ?? point(e)
 
     map.on('mousedown', (e) => {
       const s = useStore.getState()
@@ -152,11 +166,14 @@ export function PlotMap() {
         return
       }
       if (s.drawing) {
-        hover.current = point(e)
+        const dot = guideDot(e)
+        hover.current = dot?.at ?? point(e)
         paintDrawing(map, s.drawing, hover.current)
-        map.getCanvas().style.cursor = 'crosshair'
+        map.getCanvas().style.cursor = dot ? 'pointer' : 'crosshair'
         return
       }
+      // Before the drawing starts, dot 1 of the guide starts it.
+      if (guideDot(e)?.n === 1) return void (map.getCanvas().style.cursor = 'pointer')
       map.getCanvas().style.cursor = hit(e, 'corners') ? 'move' : hit(e, 'mids') || hit(e, 'edges-hit') ? 'pointer' : ''
     })
     const release = () => {
@@ -186,7 +203,13 @@ export function PlotMap() {
           const a = map.project(last)
           if (Math.hypot(a.x - e.point.x, a.y - e.point.y) < 4) return
         }
-        return s.addPoint(point(e))
+        return s.addPoint(snapped(e))
+      }
+      // A click on dot 1 of the guide starts the plot at that corner.
+      const dot = guideDot(e)
+      if (dot?.n === 1) {
+        s.startDrawing()
+        return useStore.getState().addPoint(dot.at)
       }
       if (hit(e, 'corners')) return
       const edge = hit(e, 'mids') ?? hit(e, 'edges-hit')
@@ -261,8 +284,25 @@ export function PlotMap() {
     const put = (id: string, data: GeoJSON.Feature[]) => (map.getSource(id) as GeoJSONSource).setData(collection(suggest ? data : []))
     put('suggest', [feature({ type: 'Polygon', coordinates: [[...SUGGESTED, SUGGESTED[0]]] })])
     put('suggest-range', [feature({ type: 'LineString', coordinates: [...RANGE_RING, RANGE_RING[0]] })])
-    put('suggest-corners', SUGGESTED.map((p, i) => feature({ type: 'Point', coordinates: p }, { n: String(i + 1), next: Boolean(drawing) && i === nextCorner })))
+    put('suggest-corners', SUGGESTED.map((p, i) => feature({ type: 'Point', coordinates: p }, { n: String(i + 1), next: i === nextCorner })))
   }, [ready, suggest, drawing, nextCorner])
+
+  // The ring around the next dot grows and fades, once each 1.4 s, to show where to click.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !suggest || !map?.getLayer('suggest-pulse')) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let frame = 0
+    const tick = (time: number) => {
+      const t = (time % 1400) / 1400
+      map.setPaintProperty('suggest-pulse', 'circle-radius', 11 + 13 * t)
+      map.setPaintProperty('suggest-pulse', 'circle-opacity', 0.3 * (1 - t))
+      map.setPaintProperty('suggest-pulse', 'circle-stroke-opacity', 0.8 * (1 - t))
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [ready, suggest])
 
   return (
     <div className="map" data-tour="map">

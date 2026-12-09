@@ -118,11 +118,18 @@ export function Guide() {
     if (setup.showZone) moveTo(zoneView())
     if (setup.showArea) moveTo(areaView())
     if (setup.openChecklist) {
+      const details = () => document.querySelector<HTMLDetailsElement>('[data-tour="checklist"]')
       const t = setTimeout(() => {
-        const el = document.querySelector<HTMLDetailsElement>('[data-tour="checklist"]')
+        const el = details()
         if (el) el.open = true
       }, 50)
-      return () => clearTimeout(t)
+      // The guide opened Details only to show the checklist. Close it again when the step ends,
+      // with Next, Back or the end of the guide, so that the panel stays short.
+      return () => {
+        clearTimeout(t)
+        const el = details()
+        if (el) el.open = false
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step?.id])
