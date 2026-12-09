@@ -11,6 +11,7 @@ Draw a plot. The tool shows the rules that apply, the allowed space in 3D and de
 ![three.js WebGPU](https://img.shields.io/badge/three.js-WebGPU-000?logo=threedotjs)
 ![MapLibre](https://img.shields.io/badge/MapLibre-6.21-396cb2?logo=maplibre)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=fff)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [**Open the tool**](https://bangkok-plot-check.vercel.app) · [How it works](#how-it-works) · [Run it](#run-it) · [Known limits](#known-limits)
 
@@ -151,3 +152,7 @@ Imports go one way: logic → `state` → `components` → `features` → `app`.
 | [TECH.md](docs/TECH.md) | technical choices and measurements |
 | [DESIGN.md](docs/DESIGN.md) | UI and UX |
 | [PLAN.md](docs/PLAN.md) | tasks and schedule |
+
+## License
+
+[MIT](LICENSE) © 2026 Sagnik Ghosh. The map data is © OpenStreetMap contributors, under the [ODbL](https://www.openstreetmap.org/copyright).
