@@ -55,13 +55,13 @@ Added on 8 Dec 2026. The guide opens on the first visit and after each reload un
 | # | Step | Target | Moves on when |
 |---|---|---|---|
 | 1 | Find zone ย.9 | map, zoomed out to show the zone edge | Next |
-| 2 | Start a plot | Draw a plot button; the map shows a green plot with numbered corners 1–4 and a dotted line 25 m around it | the user clicks Draw (or Next with a usable plot) |
-| 3 | Click each corner | map; the card names the next corner | a usable plot inside ย.9 is finished |
+| 2 | Start a plot | Draw a plot button; the map shows a green plot with numbered corners 1–4 and a dotted line 25 m around it. A ring pulses around corner 1. | the user clicks Draw or corner 1 (or Next with a usable plot) |
+| 3 | Click each corner | map; the card names the next corner, and a ring pulses around it. A click within 14 px of a numbered corner uses that exact corner. | a usable plot inside ย.9 is finished |
 | 4 | Check the roads | road fields | Next, when one road or more is marked |
 | 5 | Choose the building | Condo or Office | Next |
 | 6 | Read the result | results panel | Next |
 | 7 | Look at it in 3D | 3D view | Next |
-| 8 | Check each rule | checklist (opened) | Next |
+| 8 | Check each rule | checklist (opened; it closes again when the step ends) | Next |
 | 9 | All rules in one place | Rules in the header | Next |
 | 10 | Try changes | inputs panel | Finish |
 
