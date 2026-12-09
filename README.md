@@ -4,7 +4,7 @@ What can you build on a plot in Bangkok zone ย.9? This browser tool gives an e
 
 **It is not legal advice.**
 
-Live link: not deployed yet.
+Live link: https://bangkok-plot-check.vercel.app
 
 ## What it does
 
