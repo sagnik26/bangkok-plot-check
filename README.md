@@ -153,6 +153,10 @@ Imports go one way: logic → `state` → `components` → `features` → `app`.
 | [DESIGN.md](docs/DESIGN.md) | UI and UX |
 | [PLAN.md](docs/PLAN.md) | tasks and schedule |
 
+## Contributing
+
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) tells how to set up the project, which checks must pass and the code rules.
+
 ## License
 
 [MIT](LICENSE) © 2026 Sagnik Ghosh. The map data is © OpenStreetMap contributors, under the [ODbL](https://www.openstreetmap.org/copyright).
