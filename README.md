@@ -5,8 +5,6 @@
 **What can you build on a plot in Bangkok zone ย.9?**
 Draw a plot. The tool shows the rules that apply, the allowed space in 3D and designs that pass each rule, for a condominium or an office.
 
-[![CI](https://github.com/sagnik26/bangkok-plot-check/actions/workflows/ci.yml/badge.svg)](https://github.com/sagnik26/bangkok-plot-check/actions/workflows/ci.yml)
-[![Live](https://img.shields.io/badge/live-bangkok--plot--check.vercel.app-000?logo=vercel)](https://bangkok-plot-check.vercel.app)
 ![React 19](https://img.shields.io/badge/React-19-149eca?logo=react)
 ![three.js WebGPU](https://img.shields.io/badge/three.js-WebGPU-000?logo=threedotjs)
 ![MapLibre](https://img.shields.io/badge/MapLibre-6.21-396cb2?logo=maplibre)
