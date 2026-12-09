@@ -1,26 +1,38 @@
+<div align="center">
+
 # Bangkok Plot Check
 
-What can you build on a plot in Bangkok zone ย.9? This browser tool gives an early answer for a condominium or an office.
+**What can you build on a plot in Bangkok zone ย.9?**
+Draw a plot. The tool shows the rules that apply, the allowed space in 3D and designs that pass each rule, for a condominium or an office.
 
-**It is not legal advice.**
+[![CI](https://github.com/sagnik26/bangkok-plot-check/actions/workflows/ci.yml/badge.svg)](https://github.com/sagnik26/bangkok-plot-check/actions/workflows/ci.yml)
+[![Live](https://img.shields.io/badge/live-bangkok--plot--check.vercel.app-000?logo=vercel)](https://bangkok-plot-check.vercel.app)
+![React 19](https://img.shields.io/badge/React-19-149eca?logo=react)
+![three.js WebGPU](https://img.shields.io/badge/three.js-WebGPU-000?logo=threedotjs)
+![MapLibre](https://img.shields.io/badge/MapLibre-6.21-396cb2?logo=maplibre)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=fff)
 
-Live link: https://bangkok-plot-check.vercel.app
+[**Open the tool**](https://bangkok-plot-check.vercel.app) · [How it works](#how-it-works) · [Run it](#run-it) · [Known limits](#known-limits)
 
-## What it does
+![Bangkok Plot Check: a plot on the map at the left, the design in 3D between the real buildings at the right, and the result panel](docs/images/app-map-3d.jpeg)
 
-1. Draw a plot of any shape on the map. On the first visit, a guide shows each step.
-2. Check the road edges. The tool guesses them from the map data and labels each guess. Click an edge to add or remove a road, and enter the real width.
-3. Select condominium or office.
+</div>
 
-The tool then shows:
+> [!IMPORTANT]
+> The tool gives an early answer. **It is not legal advice.**
 
-- the rules that apply, each with its clause (**Rules** in the header)
-- the allowed space in 3D, between the real buildings and roads, in a light model-city style
-- up to three designs: Maximum area, More open space and Tower
-- a pass/fail checklist and a floor table for each design
-- one sentence about what limits the plot
+## Features
 
-In **Map + 3D**, drag the bar between the two views to change their sizes.
+| | Feature | What you get |
+|---|---|---|
+| 🗺️ | **Draw any plot** | Click the corners on the map. The tool checks that the plot is inside zone ย.9. On the first visit, a guide shows each step. |
+| 🛣️ | **Road edges** | The tool guesses the road edges from the map data and labels each guess. Click an edge to add or remove a road. Enter the real width. |
+| 📜 | **Rules with clauses** | **Rules** in the header lists each rule of zone ย.9 with its clause. |
+| 🧊 | **Allowed space in 3D** | The space that the building can fill, between the real buildings and roads, in a light model-city style. |
+| 🏢 | **Three designs** | Biggest (maximum area), More garden (more open space) and Tower, for a condominium or an office. |
+| ✅ | **Checklist** | A pass/fail row for each rule, a floor table for each design, and one sentence about what limits the plot. |
+| 🖱️ | **Hover to inspect** | Point at a floor, a road or a building in 3D. Buildings show their height, storeys and footprint. |
+| ↔️ | **Map + 3D** | The map and the 3D view side by side or stacked. Drag the bar between them to change their sizes. |
 
 All results update without a reload. The browser keeps your plot, roads, building type and options after a reload (localStorage). **Clear** removes the plot.
 
@@ -29,15 +41,25 @@ All results update without a reload. The browser keeps your plot, roads, buildin
 You need Node 22.12 or newer.
 
 ```bash
+git clone https://github.com/sagnik26/bangkok-plot-check.git
+cd bangkok-plot-check
 npm install
 npm run dev       # development server
-npm test          # rules, geometry, designs, zone check
-npm run build
 ```
+
+| Command | What it does |
+|---|---|
+| `npm test` | rules, geometry, designs, zone check |
+| `npm run lint` | ESLint, no warnings allowed |
+| `npm run typecheck` | TypeScript type check |
+| `npm run check:layers` | import order and import cycles |
+| `npm run build` | production build in `dist/` |
 
 Add `?renderer=webgl2` to the address to force the WebGL2 fallback.
 
-## How the allowed space is calculated
+## How it works
+
+### The allowed space
 
 1. Convert the plot to local metres.
 2. For each floor, calculate one setback for each plot edge. A road edge uses the road setback and the height rule. Another edge uses 2 m, 3 m or 6 m.
@@ -47,35 +69,55 @@ Add `?renderer=webgl2` to the address to force the WebGL2 fallback.
 
 A building of 23 m or more, or 10,000 m² or more, has different setbacks. The tool calculates both cases.
 
-## How the designs are made
+### The designs
 
 The tool tries many floor counts, parking floor counts and footprint sizes. It builds the best candidates and checks them. It keeps the best one that passes.
 
 `src/designs/check.ts` measures the finished floors with its own geometry. It does not trust the generator.
 
-## Code map
+### Smooth in the browser
 
-| Folder | Contents |
+`solve()` runs in a Web Worker, so the page stays responsive during the design search. The 3D view uses the three.js `WebGPURenderer`, with WebGL2 as the fallback.
+
+## Tech stack
+
+| Part | Choice |
 |---|---|
-| `src/rules` | every legal figure with its clause (`yor9.ts`) |
-| `src/geometry` | projection and floor shapes |
-| `src/designs` | design search, checklist, `solve()` |
-| `src/worker` | runs `solve()` off the main thread |
-| `src/site` | zone check, surroundings, road guess, demo plots |
-| `src/state` | inputs (Zustand), the link to the worker, tour logic |
-| `src/components` | shared UI parts |
-| `src/features` | inputs, results, rules table, map, 3D view (with the city style), tour |
-| `src/app` | page layout and styles |
+| UI | React 19, Zustand 5 |
+| Map | MapLibre GL 6.21, OpenFreeMap tiles |
+| 3D | three.js 0.187 (`WebGPURenderer`, WebGL2 fallback) |
+| Geometry | Clipper2 (`clipper2-ts`) for the setbacks |
+| Build and tests | Vite 8, TypeScript 5.9, Vitest 5, ESLint |
+| Hosting | Vercel, with a deploy for each merge to `main` |
 
-Imports go one way: logic → `state` → `components` → `features` → `app`. `tests/layers.test.ts` fails on an import against this order. The same test fails on an import cycle. CI runs lint, the type check, these import checks, the tests and the build on each pull request. [docs/IMPORT-RULES.md](docs/IMPORT-RULES.md) gives the full rules.
+## Project structure
 
-The first three folders do not import React or three.js.
+```text
+src/
+├── rules/       every legal figure with its clause (yor9.ts)
+├── geometry/    projection and floor shapes
+├── designs/     design search, checklist, solve()
+├── worker/      runs solve() off the main thread
+├── site/        zone check, surroundings, road guess, demo plots
+├── state/       inputs (Zustand), the link to the worker, tour logic
+├── components/  shared UI parts
+├── features/    inputs, results, rules table, map, 3D view, tour
+└── app/         page layout and styles
+tests/           unit tests and the import-order test
+docs/            PRD, SPEC, TECH, DESIGN, PLAN
+```
+
+Imports go one way: logic → `state` → `components` → `features` → `app`. The first three folders do not import React or three.js.
+
+`tests/layers.test.ts` fails on an import against this order, and on an import cycle. CI runs lint, the type check, the import checks, the tests and the build on each pull request. [docs/IMPORT-RULES.md](docs/IMPORT-RULES.md) gives the full rules.
 
 ## Data
 
-- Zone shapes: BMA planning portal, 2013 plan.
-- Map, buildings and roads: OpenStreetMap data through OpenFreeMap tiles.
-- Demo plot outlines: OpenStreetMap. They are examples, not legal parcels. Their road widths are assumptions.
+| Data | Source |
+|---|---|
+| Zone shapes | BMA planning portal, 2013 plan |
+| Map, buildings and roads | OpenStreetMap data through OpenFreeMap tiles |
+| Demo plot outlines | OpenStreetMap. They are examples, not legal parcels. Their road widths are assumptions. |
 
 ## Assumptions that are not law
 
@@ -102,5 +144,10 @@ The first three folders do not import React or three.js.
 
 ## Documents
 
-[PRD.md](docs/PRD.md) · [SPEC.md](docs/SPEC.md) (rules and sources) · [TECH.md](docs/TECH.md) (choices and measurements) · [DESIGN.md](docs/DESIGN.md) · [PLAN.md](docs/PLAN.md)
-# bangkok-plot-check
+| Document | Contents |
+|---|---|
+| [PRD.md](docs/PRD.md) | what the tool does, and for whom |
+| [SPEC.md](docs/SPEC.md) | the rules and their sources |
+| [TECH.md](docs/TECH.md) | technical choices and measurements |
+| [DESIGN.md](docs/DESIGN.md) | UI and UX |
+| [PLAN.md](docs/PLAN.md) | tasks and schedule |
