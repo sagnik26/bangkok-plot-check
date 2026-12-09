@@ -19,10 +19,25 @@ const tileY = (lat: number) => Math.floor(((1 - Math.asinh(Math.tan((lat * Math.
 let template: Promise<string> | null = null
 const tiles = new Map<string, Promise<ArrayBuffer>>()
 
-async function get(url: string): Promise<Response> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
+/** Time for one request. The tile server is sometimes slow for a few seconds. */
+const TIMEOUT = 20_000
+/** Wait before the second try. */
+const RETRY_AFTER = 1_500
+
+async function fetchOnce(url: string): Promise<Response> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT) })
   if (!response.ok) throw new Error(`${response.status}`)
   return response
+}
+
+/** One request, and one more try if it fails. Then the Retry button is the next step. */
+async function get(url: string): Promise<Response> {
+  try {
+    return await fetchOnce(url)
+  } catch {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER))
+    return fetchOnce(url)
+  }
 }
 
 export async function loadSurroundings([lng, lat]: LngLat): Promise<Surroundings> {
