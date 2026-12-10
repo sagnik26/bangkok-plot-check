@@ -137,6 +137,7 @@ Imports go one way: logic → `state` → `components` → `features` → `app`.
 - The generator and the checklist use the same rules file. A rule that we read incorrectly passes both.
 - The design search is not a proof of the maximum.
 - Parking uses full floors. There are no ramps, cores or unit layouts.
+- Office parking: BMA cl. 83 counts only the office rooms. The tool counts all floors except parking floors, with toilets and lifts. It asks for more spaces than the law, which is on the safe side.
 - A design is one building. There is no podium with a tower.
 - The tool does not check the planting. It shows the required area.
 - Some tall designs on odd plots have more floors than a developer would build.
