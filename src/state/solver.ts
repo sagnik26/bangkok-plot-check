@@ -2,6 +2,7 @@
 import { create } from 'zustand'
 import { makeFrame, toLocal, type Frame } from '../geometry/project'
 import { outlineProblem } from '../geometry/measure'
+import type { More } from '../designs/more'
 import type { RoadEdge, Ring, SolveInput, SolveResult } from '../rules/types'
 import { zoneCheck, type ZoneStatus } from '../site/zones'
 import { useStore } from './store'
@@ -14,9 +15,11 @@ export type Solved = {
   ring: Ring | null
   roads: RoadEdge[]
   result: SolveResult | null
+  /** What would let the user build more. null = not calculated yet. */
+  more: More[] | null
 }
 
-export const useSolved = create<Solved>(() => ({ busy: false, zone: null, frame: null, ring: null, roads: [], result: null }))
+export const useSolved = create<Solved>(() => ({ busy: false, zone: null, frame: null, ring: null, roads: [], result: null, more: null }))
 
 type Job = { id: number; input: SolveInput; meta: Pick<Solved, 'frame' | 'ring' | 'roads' | 'zone'> }
 
@@ -36,11 +39,39 @@ function finish(id: number, result: SolveResult) {
   clearTimeout(watchdog)
   const job = running
   running = null
-  if (job && id === latest) useSolved.setState({ ...job.meta, result, busy: false })
+  if (job && id === latest) {
+    useSolved.setState({ ...job.meta, result, busy: false })
+    askMore(job, result)
+  }
   else if (job && !waiting) useSolved.setState({ busy: false })
   // During a corner drag, show intermediate results, then continue with the newest input.
   else if (job) useSolved.setState({ ...job.meta, result })
   dispatch()
+}
+
+// "What would let you build more" runs in its own worker, after the result shows and the input is quiet.
+const MORE_DELAY = 500
+let moreWorker: Worker | null = null
+let moreTimer = 0
+
+function stopMore() {
+  clearTimeout(moreTimer)
+  useSolved.setState({ more: null })
+}
+
+function askMore(job: Job, base: SolveResult) {
+  clearTimeout(moreTimer)
+  if (!base.ok) return
+  moreTimer = window.setTimeout(() => {
+    if (!moreWorker) {
+      moreWorker = new Worker(new URL('../worker/more.worker.ts', import.meta.url), { type: 'module' })
+      moreWorker.onmessage = (e: MessageEvent<{ id: number; more: More[] }>) => {
+        if (e.data.id === latest) useSolved.setState({ more: e.data.more })
+      }
+      moreWorker.onerror = () => useSolved.setState({ more: [] })
+    }
+    moreWorker.postMessage({ id: job.id, input: job.input, base })
+  }, MORE_DELAY)
 }
 
 function dispatch() {
@@ -60,6 +91,7 @@ function update() {
   const s = useStore.getState()
   const id = ++latest
   waiting = null
+  stopMore()
   const stop = (patch: Partial<Solved>) => useSolved.setState({ busy: false, result: null, zone: null, ring: null, frame: null, roads: [], ...patch })
   if (!s.plot) return stop({})
   const frame = makeFrame(s.plot)
@@ -70,7 +102,7 @@ function update() {
   if (zone.status !== 'inside') return stop({ frame, ring, roads: s.roads, zone })
   waiting = {
     id,
-    input: { plot: ring, roads: s.roads, type: s.type, bigUnits: s.bigUnits, station: s.station, assumptions: s.assumptions },
+    input: { plot: ring, roads: s.roads, type: s.type, bigUnits: s.bigUnits, station: s.station, assumptions: s.assumptions, maxFloors: s.maxFloors, mix: s.type === 'condo' ? s.mix : null },
     meta: { frame, ring, roads: s.roads, zone },
   }
   useSolved.setState({ busy: true, zone })
@@ -78,7 +110,7 @@ function update() {
 }
 
 export function startSolver() {
-  const keys = ['plot', 'roads', 'type', 'bigUnits', 'station', 'assumptions'] as const
+  const keys = ['plot', 'roads', 'type', 'bigUnits', 'station', 'assumptions', 'maxFloors', 'mix'] as const
   update()
   return useStore.subscribe((s, prev) => {
     if (keys.some((k) => s[k] !== prev[k])) update()

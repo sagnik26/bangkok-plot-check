@@ -11,6 +11,8 @@ export type Surroundings = {
 const TILEJSON = 'https://tiles.openfreemap.org/planet'
 const ZOOM = 14
 const RADIUS = 260
+/** Space around the corners of a large plot. */
+const MARGIN = 80
 const SKIP_ROADS = new Set(['path', 'ferry', 'pier', 'transit', 'bridge', 'rail'])
 
 const tileX = (lng: number) => Math.floor(((lng + 180) / 360) * 2 ** ZOOM)
@@ -40,14 +42,33 @@ async function get(url: string): Promise<Response> {
   }
 }
 
-export async function loadSurroundings([lng, lat]: LngLat): Promise<Surroundings> {
+/** Distance from the origin to the segment a-b. */
+function originToSegment(ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax, dy = by - ay
+  const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)))
+  return Math.hypot(ax + dx * t, ay + dy * t)
+}
+
+/** A load radius that covers the plot: 260 m, or more for a large plot. */
+export function radiusFor(plot: LngLat[], [lng, lat]: LngLat): number {
+  const kx = 111320 * Math.cos((lat * Math.PI) / 180)
+  return Math.max(RADIUS, ...plot.map(([x, y]) => Math.hypot((x - lng) * kx, (y - lat) * 110574) + MARGIN))
+}
+
+export async function loadSurroundings([lng, lat]: LngLat, radius = RADIUS): Promise<Surroundings> {
   template ??= get(TILEJSON).then((r) => r.json()).then((j) => j.tiles[0] as string)
   template.catch(() => (template = null))
   const url = await template
 
   const kx = 111320 * Math.cos((lat * Math.PI) / 180), ky = 110574
-  const dLng = RADIUS / kx, dLat = RADIUS / ky
-  const near = ([x, y]: LngLat) => Math.hypot((x - lng) * kx, (y - lat) * ky) < RADIUS
+  const dLng = radius / kx, dLat = radius / ky
+  const near = ([x, y]: LngLat) => Math.hypot((x - lng) * kx, (y - lat) * ky) < radius
+  // A long road can pass the plot with no point near it, so measure its segments.
+  const passes = (line: LngLat[]) =>
+    line.some((p, i) => {
+      const q = line[Math.min(i + 1, line.length - 1)]
+      return originToSegment((p[0] - lng) * kx, (p[1] - lat) * ky, (q[0] - lng) * kx, (q[1] - lat) * ky) < radius
+    })
   const out: Surroundings = { buildings: [], roads: [] }
 
   const jobs: Promise<void>[] = []
@@ -78,7 +99,7 @@ export async function loadSurroundings([lng, lat]: LngLat): Promise<Surroundings
             if (SKIP_ROADS.has(kind) || feature.properties.brunnel === 'tunnel') continue
             const g = feature.toGeoJSON(x, y, ZOOM).geometry
             const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []
-            for (const line of lines as LngLat[][]) if (line.some(near)) out.roads.push({ kind, line })
+            for (const line of lines as LngLat[][]) if (passes(line)) out.roads.push({ kind, line })
           }
         }),
       )
