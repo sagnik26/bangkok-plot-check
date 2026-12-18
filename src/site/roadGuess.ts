@@ -11,13 +11,14 @@ import type { Surroundings } from './surroundings'
 export const CLASS_WIDTH: Record<string, number> = {
   motorway: 30, trunk: 24, primary: 20, secondary: 16, tertiary: 12, minor: 8, service: 6, track: 4,
 }
-const CLASS_NAME: Record<string, string> = {
+export const CLASS_NAME: Record<string, string> = {
   motorway: 'motorway', trunk: 'main road', primary: 'main road', secondary: 'secondary road',
   tertiary: 'local road', minor: 'small road (soi)', service: 'service lane', track: 'track',
 }
 
 
-const NOT_GUESSED = new Set(['service', 'track'])
+/** Often private: not a public road. */
+export const NOT_GUESSED = new Set(['service', 'track'])
 const MAX_GAP = 20 // m from the plot edge to the road centre line
 const MIN_EDGE = 4 // m; shorter edges are not checked
 const SAMPLES = [0.15, 0.32, 0.5, 0.68, 0.85]

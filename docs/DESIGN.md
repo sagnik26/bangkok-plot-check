@@ -40,6 +40,10 @@ Changed on 8 Dec 2026 after user feedback: the first layout had fixed side colum
 - Each panel collapses to a small button.
 - The map and the 3D camera move their centre to the part that the panels do not cover.
 - Map + 3D has two layouts: side by side (map at the left) and stacked (map above the 3D view). The user chooses on a wide screen, and the tool keeps the choice for the next visit (added on 9 Dec 2026). Below 1280 px, Map + 3D is always stacked and the layout menu does not show.
+- **Tablet, 640 to 1279 px** (added on 18 Dec 2026): the panels are beside the views in landscape and below them in portrait. They do not cover the map.
+- **Phone, below 640 px** (added on 18 Dec 2026): one view at a time. Each panel opens as a sheet from the bottom, one at a time.
+- On a phone or a tablet, a bar with Finish, Undo and Cancel replaces the panels while the user draws. Buttons are 44 px or larger on a touch screen.
+- A message on the map never covers a corner of the plot. If there is no free place, it folds to a small button.
 - After a change of layout, the map fits the plot again.
 - In Map + 3D, a bar between the map and the 3D view changes their sizes. Drag it, or use the arrow keys. Double-click resets it. The tool keeps the size for the next visit.
 
@@ -114,10 +118,10 @@ The panel answers one question: "What did I enter?" (changed on 9 Dec 2026).
 
 The panel answers one question: "What can I build?" Show the parts in this order:
 
-1. **Answer.** The total floor area (large) and a badge "✓ Fits all N rules". Below it, one line: floors, height and parking.
-2. **Why this size.** The main limit in one plain sentence, in small text.
+1. **Answer.** The total floor area (large) and a badge "✓ Fits all N rules". The badge also says how many buildings the result removes. A public road across the plot replaces the green badge with a warning. Below it: floors, height, parking, saleable or lettable area and cost.
+2. **Why this size.** The main limit in one plain sentence, in small text. Below it, the changes that let the user build more.
 3. **Design chips.** Biggest, More garden and Tower. A design that does not fit has a dashed, grey chip with ✕. Its hover text gives the reason.
-4. **Details (closed).** One drawer with four tabs: Checklist, Numbers, Floors, Rules. Numbers has usable area and open space. Rules has the notes of the calculation and the sources.
+4. **Details (closed).** One drawer with five tabs: Checklist, Numbers, Compare, Floors, Rules. Numbers has usable area and open space. Rules has the notes of the calculation and the sources.
 
 If the selected design does not fit, a red note with the reason replaces the answer.
 

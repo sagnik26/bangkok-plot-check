@@ -3,10 +3,10 @@ import { floorShape, makeSite } from '../geometry/floorPolygon'
 import { pathsArea } from '../geometry/clip'
 import { outlineProblem, ringArea } from '../geometry/measure'
 import { roadSetback } from '../rules/limits'
-import { LARGE, MIN_PLATE, OPEN_DESIGN_SHARE, OPEN_SPACE_SHARE, TOWER_PLATE_SHARE, WIDE_ROAD, YOR9 } from '../rules/yor9'
+import { LARGE, MIN_PLATE, OPEN_DESIGN_SHARE, OPEN_SPACE_SHARE, PLANTING, TOWER_PLATE_SHARE, WIDE_ROAD, YOR9 } from '../rules/yor9'
 import type { Design, Rule, SolveInput, SolveResult } from '../rules/types'
 import { frontage } from './check'
-import { bestDesign, largeAllowed, makeShapeCache, summarise } from './generate'
+import { bestDesign, floorsText, largeAllowed, makeShapeCache, summarise } from './generate'
 
 const m2 = (v: number) => `${Math.round(v).toLocaleString('en-US')} m²`
 
@@ -35,7 +35,7 @@ function rulesFor(input: SolveInput, plotArea: number): Rule[] {
     { label: 'Maximum floor area (FAR 7)', value: m2(YOR9.far * plotArea), clause: '2013 plan cl. 16' },
     { label: 'Open space ratio', value: '4.5% of total floor area', clause: '2013 plan cl. 16' },
     { label: 'Open space', value: `${share}% of the plot and of the largest floor`, clause: 'BMA cl. 52, MR55 cl. 33' },
-    { label: 'Planted area', value: 'half of the open space', clause: '2013 plan cl. 16' },
+    { label: 'Ground for planting', value: 'half of the open space that the rules need', clause: '2013 plan cl. 16' },
     ...input.roads.map((r, i) => ({
       label: `Road ${i + 1} (${r.width} m) setback`,
       value: `${roadSetback(r.width).toFixed(1)} m from the boundary`,
@@ -47,7 +47,7 @@ function rulesFor(input: SolveInput, plotArea: number): Rule[] {
     {
       label: 'Parking',
       value: input.type === 'office'
-        ? '1 per 60 m² of office area (from 300 m²); large building at least 1 per 120 m²'
+        ? '1 per 60 m² of office rooms (from 300 m²); large building at least 1 per 120 m²'
         : '1 per unit of 60 m² or larger; large building at least 1 per 120 m²',
       clause: 'BMA cl. 83–85',
     },
@@ -56,6 +56,10 @@ function rulesFor(input: SolveInput, plotArea: number): Rule[] {
       : []),
     { label: 'Floor height', value: `${input.type === 'condo' ? a.condoFloor : a.officeFloor} m; parking ${a.parkingFloor} m`, clause: 'assumption', assumption: true },
     { label: 'Area for each parking space', value: `${a.parkingSpaceArea} m² with aisles`, clause: 'assumption', assumption: true },
+    input.type === 'office'
+      ? { label: 'Office rooms as a share of the floor', value: `${a.officeShare}%`, clause: 'assumption', assumption: true }
+      : { label: 'Homes as a share of the floor', value: `${a.condoShare}%`, clause: 'assumption', assumption: true },
+    { label: 'Ground that can be planted', value: `the plot without the building, a ${PLANTING.way} m car way (large building: ${LARGE.access} m way and ${LARGE.setback} m fire road)`, clause: 'assumption', assumption: true },
     { label: 'Parking area in the space count', value: 'included', clause: 'assumption', assumption: true },
     { label: 'Smallest floor plate in a design', value: `${MIN_PLATE.low} m²; tall building ${MIN_PLATE.large} m²`, clause: 'assumption', assumption: true },
     { label: 'Narrowest part that we build on', value: `${a.minWidth} m`, clause: 'assumption', assumption: true },
@@ -85,7 +89,8 @@ export function solve(input: SolveInput): SolveResult {
     const plateCap = OPEN_DESIGN_SHARE * base.footprint
     return bestDesign(data, shapeAt, 'open', [{ large: false, plateCap }, { large: true, plateCap }])
   }
-  let max = bestDesign(data, shapeAt, 'max', [{ large: false }, { large: true }])
+  const all = [{ large: false }, { large: true }]
+  let max = bestDesign(data, shapeAt, 'max', all)
   const tower = bestDesign(data, shapeAt, 'tower', [{ large: true, plateCap: TOWER_PLATE_SHARE * plotArea, minHeight: LARGE.height }])
   const asMax = (d: Design): Design => ({ ...d, id: 'max', name: max.name })
   const beats = (d: Design) => d.passes && (!max.passes || d.usable > max.usable + 1)
@@ -95,6 +100,15 @@ export function solve(input: SolveInput): SolveResult {
   for (let i = 0; i < 3 && beats(open); i++) {
     max = asMax(open)
     open = openFor(max)
+  }
+
+  let limit = limitSentence(data, plotArea, max)
+  const own = data.maxFloors ?? null
+  if (own !== null && max.passes) {
+    // Is the user's own limit the reason for this size? Calculate once without it.
+    const free = bestDesign({ ...data, maxFloors: null }, shapeAt, 'max', all)
+    if (free.passes && free.floors.length > own && free.usable > max.usable + 1)
+      limit = `Your own maximum of ${floorsText(own)} limits this design. It is not a legal limit. Without it: ${m2(free.gfa)} on ${floorsText(free.floors.length)}.`
   }
 
   const notices: string[] = []
@@ -112,7 +126,7 @@ export function solve(input: SolveInput): SolveResult {
       large: largeAllowed(data) ? envelope(site, useHeight, true) : null,
     },
     designs: [max, open, tower],
-    limit: limitSentence(data, plotArea, max),
+    limit,
     rules: rulesFor(data, plotArea),
     notices,
     ms: performance.now() - started,

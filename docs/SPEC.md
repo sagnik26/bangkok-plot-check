@@ -47,7 +47,9 @@ The 2013 plan counts all floors in FAR. We found only one parking exemption, for
 - Until we verify it, count the parking area in the calculation of the number of spaces. This gives more parking.
 - Show total floor area and usable area after parking separately.
 - A parking floor is 3.0 m high (approved assumption).
-- With units of 60 m² or larger, the unit count is the area without parking ÷ 60 (approved assumption, highest possible count).
+- With units of 60 m² or larger and no unit mix, the unit count is the area without parking ÷ 60 (approved assumption, highest possible count).
+- With a unit mix, calculate the number of homes of each size from the saleable area. Each home of 60 m² or more needs 1 space. (Added on 18 Dec 2026.)
+- For an office, the office room area is the area without parking × the office share (75%, assumption, editable). (Added on 18 Dec 2026.)
 
 ## Zone data (`constants/data/yor9-zones.geojson`)
 
@@ -179,7 +181,7 @@ This is a high-density residential zone in the inner city, with mass transit. It
 |---|---|
 | FAR | total floor area ≤ **7 ×** plot area |
 | OSR | open space ≥ **4.5% of total floor area** (not of plot area) |
-| Permeable planting | ≥ **50% of the open space** |
+| Permeable planting | ≥ **50% of the open space**. The checklist passes or fails it from an estimate: the open space without a 6 m car way and the fire road. |
 | OSR minimum | never less than the building control minimum for open space |
 | Multi-unit residential | not in the prohibited list of clause 16 |
 | Office with business area over 10,000 m² | only on a road with right of way ≥ 16 m, or within 500 m of a mass transit station (cl. 16(10)) |
@@ -302,7 +304,7 @@ We read the clauses again in the Thai text of the copies below.
 | Condo parking 1 per unit for units of 60 m² or more; office 1 per 60 m²; large building 1 per 120 m², the larger count applies; bay 2.4 × 5 m | Agrees (BMA cl. 83–86) |
 | Large building: over 2,000 m², or 15 m or more with over 1,000 m² | Agrees (MR55 definitions) |
 
-**Difference found and changed:** for an office, cl. 83 counts only the office room area, without toilets, lifts and similar rooms. The tool counted the total floor area, with parking. Since 8 Dec 2026 the tool counts the area without parking floors, and no office spaces under 300 m² of office area. It still includes toilets and lifts, so it stays on the safe side.
+**Difference found and changed:** for an office, cl. 83 counts only the office room area, without toilets, lifts and similar rooms. The tool counted the total floor area, with parking. Since 8 Dec 2026 the tool counts the area without parking floors, and no office spaces under 300 m² of office area. At that date it still included toilets and lifts. Since 18 Dec 2026 the tool uses an editable share of the floor area for the office rooms (75%, assumption).
 
 **Reasons in the story:** the law states the reason only for the ย.9 purpose (cl. 16), the fire truck access (MR33 cl. 2–3) and the permeable ground (cl. 16). The UI labels all other reasons as our explanation.
 

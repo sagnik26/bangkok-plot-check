@@ -12,6 +12,8 @@ import { facadeMaterial, flatRoof, noise, pitchedRoof, roofBox, signedArea, STOR
 
 export type ContextData = {
   buildings: { height: number; poly: Poly }[]
+  /** Buildings on the plot: shown as outlines, never as solid blocks. */
+  removed: { height: number; poly: Poly }[]
   roads: { width: number; line: Pt[] }[]
   /** The user's plot. No tree comes near it. */
   plot: Ring
@@ -170,6 +172,34 @@ function withoutOverlaps(buildings: ContextData['buildings']): ContextData['buil
   }
   return kept.map((k) => k.b)
 }
+
+/** The outlines of the buildings that the design replaces, with a faint fill. */
+export function buildRemoved(buildings: ContextData['buildings']): THREE.Object3D[] {
+  if (!buildings.length) return []
+  const points: number[] = []
+  const faces: THREE.BufferGeometry[] = []
+  const none = new THREE.Color(0xffffff)
+  for (const b of buildings) {
+    const { outer } = b.poly
+    const at = centroid(outer)
+    // The same height as a solid building would have.
+    const height = isPlaceholder(b.height) ? illustrativeHeight(Math.abs(signedArea(outer)), noise(at.x, at.y), noise(at.y, at.x)) : b.height
+    outer.forEach((p, i) => {
+      const q = outer[(i + 1) % outer.length]
+      points.push(p.x, 0.1, -p.y, q.x, 0.1, -q.y, p.x, height, -p.y, q.x, height, -q.y, p.x, 0.1, -p.y, p.x, height, -p.y)
+    })
+    faces.push(walls(b.poly, 0, height, none))
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
+  const lines = new THREE.LineSegments(geometry, (removedLook ??= makeRemovedLook()).line)
+  return [...mesh(faces, removedLook.face, 'Existing building on the plot. The design assumes that it is removed.', { cast: false, receive: false }), lines]
+}
+let removedLook: ReturnType<typeof makeRemovedLook> | null = null
+const makeRemovedLook = () => ({
+  line: new THREE.LineBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.75 }),
+  face: new THREE.MeshBasicMaterial({ color: 0xdc2626, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide }),
+})
 
 export function buildContext(data: ContextData): THREE.Object3D[] {
   const m = (shared ??= makeMaterials())

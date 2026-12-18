@@ -1,31 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSolved } from '../../state/solver'
-import { covered } from '../../state/layout'
+import { covered, usePhone, useShownView } from '../../state/layout'
+import { retrySurroundings, useSurroundings } from '../../state/surroundings'
 import { useStore } from '../../state/store'
 import { makeFrame, toLocal, type Frame } from '../../geometry/project'
-import { centroid, pointInRing } from '../../geometry/measure'
 import type { LngLat, Ring } from '../../rules/types'
-import { loadSurroundings, type Surroundings } from '../../site/surroundings'
+import { findConflicts, NO_CONFLICTS, type Conflicts } from '../../site/conflicts'
+import type { Surroundings } from '../../site/surroundings'
 import { CLASS_WIDTH } from '../../site/roadGuess'
 import type { ContextData } from './buildSurroundings'
 import { createScene, type PlotScene } from './createScene'
 import { PlotGuide } from '../../components/PlotGuide'
 
-const saved = {
-  a: () => import('../../../constants/data/surroundings/a.json'),
-  c: () => import('../../../constants/data/surroundings/c.json'),
-}
-
-function toContext(data: Surroundings, frame: Frame, plot: Ring): ContextData {
+function toContext(data: Surroundings, frame: Frame, plot: Ring, conflicts: Conflicts): ContextData {
   const local = (line: LngLat[]) => line.map((p) => toLocal(frame, p))
+  const solid = (b: Surroundings['buildings'][number]) => {
+    const [outer, ...holes] = b.rings.map((r) => local(r.slice(0, -1)))
+    return { height: b.height, poly: { outer, holes } }
+  }
+  const onPlot = new Set(conflicts.buildings.map((b) => b.index))
   return {
-    buildings: data.buildings
-      .map((b) => {
-        const [outer, ...holes] = b.rings.map((r) => local(r.slice(0, -1)))
-        return { height: b.height, poly: { outer, holes } }
-      })
-      // Existing buildings on the plot are removed for the new project.
-      .filter((b) => b.poly.outer.length > 2 && !pointInRing(centroid(b.poly.outer), plot)),
+    // A building that overlaps the plot is removed for the new project, also when only a part of it is on the plot.
+    buildings: data.buildings.filter((_, i) => !onPlot.has(i)).map(solid).filter((b) => b.poly.outer.length > 2),
+    removed: conflicts.buildings.filter((b) => !b.duplicate).map((b) => solid(data.buildings[b.index])),
     // The same assumed widths as the road guess, so that the two agree.
     roads: data.roads.map((r) => ({ width: CLASS_WIDTH[r.kind] ?? 5, line: local(r.line) })),
     plot,
@@ -38,14 +35,15 @@ export function Scene3D() {
   const sceneRef = useRef<PlotScene | null>(null)
   const [ready, setReady] = useState(false)
   const [broken, setBroken] = useState(false)
-  const [context, setContext] = useState<{ key: string; data: Surroundings } | null>(null)
-  const [contextState, setContextState] = useState<'loading' | 'ok' | 'failed'>('loading')
-  const [attempt, setAttempt] = useState(0)
+  const { key, data: around, status: contextState, conflicts } = useSurroundings()
+  const phone = usePhone()
+  const [legendOpen, setLegendOpen] = useState(false)
 
   const { ring, roads, result, frame, busy } = useSolved()
-  const { design, showEnvelope, showSurroundings, demo, plot, set, type, view, leftOpen, rightOpen, mapCentre, drawing, startDrawing, guide } = useStore()
+  const { design, showEnvelope, showSurroundings, showRemoved, plot, set, type, leftOpen, rightOpen, mapCentre, drawing, startDrawing, guide } = useStore()
   const [hover, setHover] = useState<{ text: string; x: number; y: number } | null>(null)
-  const side = covered(view, leftOpen, rightOpen, '3d')
+  const view = useShownView()
+  const side = covered(view, leftOpen, rightOpen, '3d', host.current?.clientHeight)
 
   const solved = result?.ok ? result : null
   const selected = solved?.designs.find((d) => d.id === design) ?? null
@@ -75,34 +73,6 @@ export function Scene3D() {
     }
   }, [])
 
-  // Load surroundings again only when the plot moves to another place (about 100 m).
-  // With no plot, show the place at the centre of the map.
-  const key = plot ? `${demo ?? ''}|${plot[0][0].toFixed(3)},${plot[0][1].toFixed(3)}` : `map|${mapCentre[0].toFixed(3)},${mapCentre[1].toFixed(3)}`
-  useEffect(() => {
-    let cancelled = false
-    setContextState('loading')
-    const centre: LngLat = plot
-      ? [plot.reduce((s, p) => s + p[0], 0) / plot.length, plot.reduce((s, p) => s + p[1], 0) / plot.length]
-      : mapCentre
-    const load = plot && demo ? saved[demo]().then((m) => m.default as unknown as Surroundings) : loadSurroundings(centre)
-    load
-      .then((data) => {
-        if (cancelled) return
-        setContext({ key, data })
-        setContextState('ok')
-      })
-      .catch(() => {
-        if (cancelled) return
-        setContext(null)
-        setContextState('failed')
-      })
-    return () => {
-      cancelled = true
-    }
-    // key holds the place: plot, demo and map centre change it only after a move of about 100 m.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, attempt])
-
   useEffect(() => {
     const scene = sceneRef.current
     if (!scene || !ready) return
@@ -112,23 +82,25 @@ export function Scene3D() {
   useEffect(() => {
     if (!ready) return
     sceneRef.current?.setEnvelope(envelope?.floors ?? null)
-    sceneRef.current?.setDesign(selected?.floors ?? null, type === 'condo' ? 'Condo floor' : 'Office floor')
+    sceneRef.current?.setDesign(selected?.floors ?? null, type === 'condo' ? 'Condo floor' : 'Office floor', selected?.planted)
   }, [ready, envelope, selected, type])
 
   useEffect(() => {
     if (!ready) return
-    const empty = !plot && context?.key.startsWith('map|')
+    const empty = !plot && key.startsWith('map|')
     const place = empty ? makeFrame([mapCentre]) : frame
     // The rebuild takes more than one frame. Wait until a corner drag stops.
     const wait = setTimeout(() => {
-      sceneRef.current?.setContext(context && place && (ring || empty) ? toContext(context.data, place, ring ?? []) : null)
+      // During a new load the old buildings stay, so check them again for this plot.
+      const onPlot = plot && around ? (conflicts ?? findConflicts(plot, roads, around)) : NO_CONFLICTS
+      sceneRef.current?.setContext(around && place && (ring || empty) ? toContext(around, place, ring ?? [], onPlot) : null)
     }, 120)
     return () => clearTimeout(wait)
-  }, [ready, context, frame, ring, plot, mapCentre])
+  }, [ready, around, conflicts, key, frame, ring, roads, plot, mapCentre])
 
   useEffect(() => {
-    if (ready) sceneRef.current?.setVisible(showEnvelope, showSurroundings)
-  }, [ready, showEnvelope, showSurroundings])
+    if (ready) sceneRef.current?.setVisible(showEnvelope, showSurroundings, showRemoved)
+  }, [ready, showEnvelope, showSurroundings, showRemoved])
 
   // Frame the camera when the plot changes place, and when the first design arrives.
   const hasDesign = Boolean(selected?.floors.length)
@@ -182,23 +154,27 @@ export function Scene3D() {
         {busy && <span>Updating…</span>}
         {contextState === 'loading' && <span>Loading surroundings…</span>}
         {contextState === 'failed' && (
-          <span>Surroundings are not available. <button onClick={() => setAttempt(attempt + 1)}>Retry</button></span>
+          <span>Surroundings are not available. <button onClick={retrySurroundings}>Retry</button></span>
         )}
       </div>
 
-      <div className="scene-bar" style={{ left: visible.left, right: visible.right }}>
-        <ul className="legend" aria-label="Colours">
+      <div className="scene-bar" style={{ left: visible.left, right: visible.right, bottom: side.bottom + 10 }}>
+        {(!phone || legendOpen) && <ul className="legend" aria-label="Colours">
           <li title="Floors that the building can sell or rent"><i style={{ background: type === 'condo' ? 'var(--floor)' : 'var(--office)' }} />{type === 'condo' ? 'Condo' : 'Office'} floors</li>
           <li title="Car parking floors. They count in floor area and height."><i style={{ background: 'var(--parking)' }} />Parking</li>
           <li title="The building must stay inside this shape"><i className="outline" />Allowed space</li>
           <li title="Your plot. The green part outside the building is open space."><i style={{ background: '#9fdcae' }} />Plot / open space</li>
+          <li title="Estimate: the open space without the car way and the fire road"><i style={{ background: '#4fa866' }} />Ground for planting</li>
+          {Boolean(conflicts?.count) && <li title="Existing buildings on the plot. The design assumes that they are removed."><i className="outline removed" />Removed buildings</li>}
           <li title="The roads that you marked, at the width that you entered"><i style={{ background: '#d9a05b' }} />Your roads</li>
           <li title="Outlines and roads from OpenStreetMap. Heights are mostly placeholders, not measured. Colours, windows, roofs and trees are illustrative."><i style={{ background: '#e0c9a0' }} />Surroundings (illustrative)</li>
-        </ul>
+        </ul>}
         <div className="scene-tools">
+          {phone && <button aria-pressed={legendOpen} onClick={() => setLegendOpen(!legendOpen)}>Colours</button>}
           <button onClick={() => sceneRef.current?.resetView()} title="Show the whole building again">Reset view</button>
           <button aria-pressed={showEnvelope} onClick={() => set({ showEnvelope: !showEnvelope })}>Allowed space</button>
           <button aria-pressed={showSurroundings} onClick={() => set({ showSurroundings: !showSurroundings })}>Surroundings</button>
+          {Boolean(conflicts?.count) && <button aria-pressed={showRemoved} onClick={() => set({ showRemoved: !showRemoved })} title="Show the outlines of the existing buildings on the plot">Removed buildings</button>}
         </div>
       </div>
     </div>

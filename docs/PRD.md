@@ -82,7 +82,7 @@ A real estate developer in Bangkok owns a plot. Before they pay an architect, th
 - Water-body setbacks, corner splays and area-specific height controls.
 - Environmental assessment.
 - The special height rule for roads 80 m or wider.
-- Unit layouts, floor plans, architectural details and cost or revenue estimates.
+- Unit layouts, floor plans, architectural details and revenue estimates. (Changed on 18 Dec 2026: the tool now gives a construction cost range and a number of homes.)
 - Official parcel lookup, accounts, save, share and export functions.
 - The podium-and-tower design (only if time allows).
 

@@ -2,8 +2,11 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { DEFAULT_ASSUMPTIONS } from '../rules/yor9'
-import type { Assumptions, BuildingType, DesignId, LngLat, RoadEdge } from '../rules/types'
+import { mixProblem } from '../rules/units'
+import type { Assumptions, BuildingType, DesignId, LngLat, RoadEdge, UnitType } from '../rules/types'
+import type { OwnRates } from '../designs/value'
 import { DEMOS, type DemoId } from '../site/demos'
+import { guessRoads } from '../site/roadGuess'
 import { checkCorner, SUGGESTED, SUGGESTED_ROADS } from './tour/area'
 import { STEPS } from './tour/steps'
 
@@ -16,6 +19,12 @@ type State = {
   bigUnits: boolean
   station: boolean
   assumptions: Assumptions
+  /** The user's own maximum number of floors. null = the law only. */
+  maxFloors: number | null
+  /** Condo homes by size. Only a mix that can be used is stored. null = no mix. */
+  mix: UnitType[] | null
+  /** The user's own cost rates. null = the rates of the price list. */
+  rates: OwnRates | null
   demo: DemoId | null
   drawing: LngLat[] | null
   design: DesignId
@@ -24,6 +33,8 @@ type State = {
   stacked: boolean
   showEnvelope: boolean
   showSurroundings: boolean
+  /** Outlines of the existing buildings that the design replaces. */
+  showRemoved: boolean
   leftOpen: boolean
   rightOpen: boolean
   /** Ask the map to move. n changes for each request. */
@@ -63,7 +74,7 @@ type State = {
   removeCorner: (i: number) => void
   toggleRoad: (edge: number) => void
   setRoadWidth: (edge: number, width: number) => void
-  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'design' | 'view' | 'stacked' | 'showEnvelope' | 'showSurroundings' | 'leftOpen' | 'rightOpen' | 'mapCentre' | 'rulesOpen' | 'guide'>>) => void
+  set: (patch: Partial<Pick<State, 'type' | 'bigUnits' | 'station' | 'assumptions' | 'maxFloors' | 'mix' | 'rates' | 'design' | 'view' | 'stacked' | 'showEnvelope' | 'showSurroundings' | 'showRemoved' | 'leftOpen' | 'rightOpen' | 'mapCentre' | 'rulesOpen' | 'guide'>>) => void
   moveTo: (points: LngLat[]) => void
 }
 
@@ -74,13 +85,17 @@ const first = DEMOS[0]
 /** The Map + 3D layout is a screen setting, so it is saved apart from the plot. */
 export const LAYOUT_KEY = 'bpc-layout'
 
-const SAVED = ['plot', 'roads', 'type', 'bigUnits', 'station', 'assumptions', 'demo'] as const
+const SAVED = ['plot', 'roads', 'type', 'bigUnits', 'station', 'assumptions', 'maxFloors', 'mix', 'rates', 'demo'] as const
 type Saved = Pick<State, (typeof SAVED)[number]>
 
 const isPoint = (p: unknown) => Array.isArray(p) && p.length === 2 && p.every((v) => Number.isFinite(v))
 
+/** Highest value of the "Maximum floors" field. */
+export const MAX_OWN_FLOORS = 100
+const rate = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null)
+
 /** Use saved data only if it has the expected shape. Otherwise start on the example. */
-function readSaved(raw: unknown): Partial<Saved> {
+export function readSaved(raw: unknown): Partial<Saved> {
   if (!raw || typeof raw !== 'object') return {}
   const s = raw as Partial<Saved>
   const plotOk = s.plot === null || (Array.isArray(s.plot) && s.plot.length >= 3 && s.plot.every(isPoint))
@@ -93,6 +108,12 @@ function readSaved(raw: unknown): Partial<Saved> {
     bigUnits: Boolean(s.bigUnits),
     station: Boolean(s.station),
     assumptions: { ...DEFAULT_ASSUMPTIONS, ...(s.assumptions ?? {}) },
+    // Added in version 1.1. Data saved before it has none of these.
+    maxFloors: Number.isInteger(s.maxFloors) && s.maxFloors! >= 1 && s.maxFloors! <= MAX_OWN_FLOORS ? s.maxFloors! : null,
+    mix: Array.isArray(s.mix) && mixProblem(s.mix) === null ? s.mix.map(({ size, share }) => ({ size, share })) : null,
+    rates: s.rates && typeof s.rates === 'object'
+      ? { useLow: rate(s.rates.useLow), useHigh: rate(s.rates.useHigh), parkingLow: rate(s.rates.parkingLow), parkingHigh: rate(s.rates.parkingHigh) }
+      : null,
     demo: s.demo === 'a' || s.demo === 'c' ? s.demo : null,
   }
 }
@@ -120,6 +141,10 @@ const SHOW_GUIDE = !stored(GUIDE_KEY)
 /** First visit: nothing saved yet. Start on an empty map. */
 const FIRST_VISIT = SHOW_GUIDE && !stored(INPUTS_KEY)
 
+/** Same width as the phone layout in styles.css. */
+export const PHONE = '(max-width: 639px)'
+export const onPhone = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches
+
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
@@ -130,6 +155,9 @@ export const useStore = create<State>()(
   bigUnits: false,
   station: false,
   assumptions: DEFAULT_ASSUMPTIONS,
+  maxFloors: null,
+  mix: null,
+  rates: null,
   demo: FIRST_VISIT ? null : 'a',
   drawing: null,
   design: 'max',
@@ -137,8 +165,10 @@ export const useStore = create<State>()(
   stacked: savedLayout() === 'stacked',
   showEnvelope: true,
   showSurroundings: true,
+  showRemoved: true,
   leftOpen: true,
-  rightOpen: true,
+  // A phone shows one panel at a time.
+  rightOpen: !onPhone(),
   focus: { n: 1, points: first.ring },
   mapCentre: first.ring[0],
   rulesOpen: false,
@@ -180,6 +210,8 @@ export const useStore = create<State>()(
   finishDrawing: () => {
     const s = get()
     if (!s.drawing || s.drawing.length < 3) return
+    // On a phone, close the panel so that the new plot is free.
+    if (onPhone()) set({ leftOpen: false, rightOpen: false })
     set({ plot: s.drawing, roads: [], demo: null, drawing: null, lastFix: null, drawWarning: null, design: 'max', view: s.view === 'map' ? 'split' : s.view, focus: { n: s.focus.n + 1, points: s.drawing } })
     void get().findRoads()
   },
@@ -189,9 +221,9 @@ export const useStore = create<State>()(
     set({ roadSearch: 'searching' })
     try {
       // Loaded on demand: the tile reader is not needed for the first screen.
-      const [{ loadSurroundings }, { guessRoads }] = await Promise.all([import('../site/surroundings'), import('../site/roadGuess')])
+      const { loadSurroundings, radiusFor } = await import('../site/surroundings')
       const centre: LngLat = [plot.reduce((a, p) => a + p[0], 0) / plot.length, plot.reduce((a, p) => a + p[1], 0) / plot.length]
-      const found = guessRoads(plot, await loadSurroundings(centre))
+      const found = guessRoads(plot, await loadSurroundings(centre, radiusFor(plot, centre)))
       if (get().plot !== plot) return // the plot changed during the search
       // Keep the roads that the user marked or changed. Replace only earlier guesses.
       set((x) => {
@@ -251,7 +283,14 @@ export const useStore = create<State>()(
     })),
   // A width that the user enters is no longer a guess.
   setRoadWidth: (edge, width) => set((s) => ({ roads: s.roads.map((r) => (r.edge === edge ? { edge, width } : r)) })),
-  set: (patch) => set(patch),
+  set: (patch) => {
+    // On a phone, a panel that opens closes the other one.
+    if (onPhone()) {
+      if (patch.rightOpen) patch = { ...patch, leftOpen: false }
+      else if (patch.leftOpen) patch = { ...patch, rightOpen: false }
+    }
+    set(patch)
+  },
   moveTo: (points) => set((s) => ({ focus: { n: s.focus.n + 1, points } })),
     }),
     {

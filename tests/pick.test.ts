@@ -36,7 +36,7 @@ describe('buildContext part index', () => {
       { height: 20, poly: { outer: square(0, 30), holes: [] } },
       { height: 40, poly: { outer: square(100, 30), holes: [] } },
     ]
-    const meshes = buildContext({ buildings, roads: [], plot: [] })
+    const meshes = buildContext({ buildings, removed: [], roads: [], plot: [] })
     const walls = (meshes as THREE.Mesh[]).find((m) => (m.userData.parts as PartIndex | undefined)?.owners.length === 2)
     expect(walls).toBeDefined()
     const parts = walls!.userData.parts as PartIndex

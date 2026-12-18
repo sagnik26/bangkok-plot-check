@@ -3,10 +3,12 @@ import { overlap, pathsArea, plotPaths, polysToPaths, removeThin, toPolys } from
 import { MAX_FLOORS } from '../geometry/envelope'
 import { floorShape, setbacks, type Site } from '../geometry/floorPolygon'
 import { dist, polysArea, ringArea, signedArea } from '../geometry/measure'
-import { requiredSpaces } from '../rules/limits'
+import { netArea, requiredSpaces } from '../rules/limits'
+import { countUnits } from '../rules/units'
 import { LARGE, MIN_PLATE, OPEN_SPACE_SHARE, YOR9 } from '../rules/yor9'
 import type { Design, DesignId, Floor, Poly, Pt, SolveInput } from '../rules/types'
 import { checkDesign, frontage } from './check'
+import { plantedGround } from './planted'
 
 type Shape = { paths: Paths64; polys: Poly[]; area: number }
 
@@ -107,7 +109,7 @@ function candidates(input: SolveInput, shapeAt: ShapeAt, opts: CaseOptions): Can
   const caps = PLATE_SHARES.map((s) => Math.min(s * plotArea, opts.plateCap ?? Infinity))
   const plateCaps = [...new Set(caps)]
 
-  for (let n = 1; n <= MAX_FLOORS; n++) {
+  for (let n = 1; n <= Math.min(MAX_FLOORS, input.maxFloors ?? MAX_FLOORS); n++) {
     let anyShape = false
     const done = new Set<number>()
     for (let k = 0; k < n && done.size < plateCaps.length; k++) {
@@ -145,7 +147,7 @@ function candidates(input: SolveInput, shapeAt: ShapeAt, opts: CaseOptions): Can
 
         const gfa = gfaAt(lo)
         const parkingArea = areas.slice(0, k).reduce((s, v) => s + Math.min(v, lo), 0)
-        const need = requiredSpaces(input.type, input.bigUnits, gfa, gfa - parkingArea, top)
+        const need = requiredSpaces(input, gfa, gfa - parkingArea, top)
         if (Math.floor((parkingArea * 0.998) / a.parkingSpaceArea) < need) return
         out.push({ n, k, plate: lo, gfa, usable: gfa - parkingArea, large: opts.large, heights })
         done.add(index) // the fewest parking floors give the most usable area
@@ -204,17 +206,22 @@ export function summarise(input: SolveInput, id: DesignId, floors: Floor[], reas
   const parking = floors.filter((f) => f.parking).reduce((s, f) => s + f.area, 0)
   const footprint = floors[0]?.area ?? 0
   const height = floors.length ? floors[floors.length - 1].top : 0
+  const large = height >= LARGE.height || gfa >= LARGE.area
+  const planted = plantedGround(input, floors[0]?.polys ?? [], large)
   return {
     id,
     name: NAMES[id],
     floors,
-    large: height >= LARGE.height || gfa >= LARGE.area,
+    large,
     gfa,
     usable: gfa - parking,
     height,
     footprint,
     openSpace: ringArea(input.plot) - footprint,
     spaces: Math.floor(parking / input.assumptions.parkingSpaceArea),
+    planted: planted.polys,
+    plantedArea: planted.area,
+    units: input.type === 'condo' && input.mix && floors.length ? countUnits(input.mix, netArea(input, gfa - parking)) : null,
     checks,
     passes: floors.length > 0 && checks.every((c) => c.pass !== false),
     reason,
@@ -240,7 +247,7 @@ export function bestDesign(input: SolveInput, shapeAt: ShapeAt, id: DesignId, ca
     for (const floors of variants(input, shapeAt, c)) {
       const design = summarise(input, id, floors)
       if (design.passes) return design
-      if (design.checks.some((x) => x.pass === false && ['front', 'access', 'fire'].includes(x.id))) blocked.add(shapeKey)
+      if (design.checks.some((x) => x.pass === false && ['front', 'access', 'fire', 'planted'].includes(x.id))) blocked.add(shapeKey)
       // Show the lowest failed attempt: it is the easiest to read.
       if (!firstFail || design.floors.length < firstFail.floors.length) firstFail = design
     }
@@ -252,13 +259,23 @@ export function bestDesign(input: SolveInput, shapeAt: ShapeAt, id: DesignId, ca
   return summarise(input, id, [], whyNothing(input, shapeAt, cases))
 }
 
+export const floorsText = (n: number) => `${n} floor${n === 1 ? '' : 's'}`
+
 function whyNothing(input: SolveInput, shapeAt: ShapeAt, cases: CaseOptions[]): string {
   const large = cases.every((c) => c.large)
+  const a = input.assumptions
+  const own = input.maxFloors ?? null
   if (large && !largeAllowed(input)) return `A tall building needs ${LARGE.frontage} m of frontage on a road ${LARGE.road} m or wider (MR33 cl. 2).`
   const plate = shapeAt(input.assumptions.parkingFloor, 1, large).area
   if (plate === 0) return `After the ${large ? '6 m ' : ''}setbacks, no part of the plot is ${input.assumptions.minWidth} m wide.`
   const minPlate = large ? MIN_PLATE.large : MIN_PLATE.low
   if (plate < minPlate) return `After the setbacks, the floor is ${Math.round(plate)} m². The smallest floor that we design is ${minPlate} m².`
+  if (own !== null && cases.some((c) => c.minHeight)) {
+    const highest = Math.max(a.parkingFloor, input.type === 'condo' ? a.condoFloor : a.officeFloor)
+    const needed = Math.ceil(LARGE.height / highest - 1e-9)
+    if (own < needed) return `A tower is ${LARGE.height} m or taller: at least ${needed} floors. Your maximum is ${floorsText(own)}.`
+  }
   if (cases.some((c) => c.minHeight)) return `The setbacks and the height rule leave no floor plate that reaches ${LARGE.height} m.`
+  if (own !== null) return `No design meets the open space and parking rules with your maximum of ${floorsText(own)}.`
   return 'The open space, parking and height rules cannot all be met on this plot.'
 }
