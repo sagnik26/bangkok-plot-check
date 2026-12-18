@@ -154,7 +154,7 @@ The user approved these on 8 Dec 2026:
 - A switch for units of 60 m² or larger, and a station yes/no switch.
 - The office 10,000 m² limit includes the parking floors.
 - The performance targets in `TECH.md`.
-- The tool shows the required planted area, not a pass. A simple 3D model cannot prove the planting.
+- The tool shows the required planted area, not a pass. A simple 3D model cannot prove the planting. (Changed on 18 Dec 2026: the checklist now passes or fails an estimate.)
 - A parking floor is 3.0 m high.
 - With "units of 60 m² or larger", the unit count is the area without parking ÷ 60. This is the highest possible count.
 - More open space uses 60% of the Maximum area footprint.

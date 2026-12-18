@@ -31,9 +31,14 @@ Draw a plot. The tool shows the rules that apply, the allowed space in 3D and de
 | 📜 | **Rules with clauses** | **Rules** in the header lists each rule of zone ย.9 with its clause. |
 | 🧊 | **Allowed space in 3D** | The space that the building can fill, between the real buildings and roads, in a light model-city style. |
 | 🏢 | **Three designs** | Biggest (maximum area), More garden (more open space) and Tower, for a condominium or an office. |
+| 🏚️ | **What is on the plot now** | The map and the 3D view mark each existing building that the design replaces. The result says how many. It warns about a public road or a lane across the plot. |
+| 📈 | **What would let you build more** | The floor area with a wider road, or with a rail station for an office. |
+| 🏠 | **Your own limits** | A maximum number of floors, and a mix of condo unit sizes. The result gives the number of homes. |
+| 💰 | **First numbers** | Saleable or lettable area and a construction cost range. The Compare tab shows the three designs together. |
 | ✅ | **Checklist** | A pass/fail row for each rule, a floor table for each design, and one sentence about what limits the plot. |
 | 🖱️ | **Hover to inspect** | Point at a floor, a road or a building in 3D. Buildings show their height, storeys and footprint. |
 | ↔️ | **Map + 3D** | The map and the 3D view side by side or stacked. Drag the bar between them to change their sizes. |
+| 📱 | **Phone and tablet** | Drag the corners with a finger. A phone shows one view and one panel at a time. |
 
 All results update without a reload. The browser keeps your plot, roads, building type and options after a reload (localStorage). **Clear** removes the plot.
 
@@ -118,10 +123,14 @@ Imports go one way: logic → `state` → `components` → `features` → `app`.
 |---|---|
 | Zone shapes | BMA planning portal, 2013 plan |
 | Map, buildings and roads | OpenStreetMap data through OpenFreeMap tiles |
+| Construction cost per m² | Thai Valuers Association, standard building prices 2026–2027, October 2026. You can enter your own rates. |
 | Demo plot outlines | OpenStreetMap. They are examples, not legal parcels. Their road widths are assumptions. |
 
 ## Assumptions that are not law
 
+- The plot is clear. The tool does not subtract an existing building, and it only warns about a road across the plot.
+- 75% of the floor area without parking is saleable or lettable. The other part is corridors, lifts and stairs. This value is not from Bangkok data. You can change it in Options.
+- The cost range is an early estimate, not a quotation. It leaves out land, fees, tax on the sale, finance, design, lifts and interior work.
 - Floor heights: 3.0 m condo, 3.8 m office, 3.0 m parking.
 - 30 m² for each parking space, and the parking area counts in the number of spaces.
 - Narrowest buildable part: 8 m.
@@ -137,9 +146,11 @@ Imports go one way: logic → `state` → `components` → `features` → `app`.
 - The generator and the checklist use the same rules file. A rule that we read incorrectly passes both.
 - The design search is not a proof of the maximum.
 - Parking uses full floors. There are no ramps, cores or unit layouts.
-- Office parking: BMA cl. 83 counts only the office rooms. The tool counts all floors except parking floors, with toilets and lifts. It asks for more spaces than the law, which is on the safe side.
+- Office parking: BMA cl. 83 counts only the office rooms. The tool does not draw the rooms, so it uses a share of the floor area (75%, editable). A share that is too low gives too few spaces.
+- The unit mix gives a number of homes. It is an estimate, not a floor plan.
 - A design is one building. There is no podium with a tower.
-- The tool does not check the planting. It shows the required area.
+- Ground for planting is an estimate. The tool removes a 6 m car way and the fire road from the open space, and checks the area that is left. We did not verify if a fire road can count as planted ground, so the tool does not count it.
+- The map data can miss a building or a road, or show one that is gone. Check the plot on the ground.
 - Some tall designs on odd plots have more floors than a developer would build.
 - Most surrounding buildings have no height in the map data. The 3D view invents a height from the building size. These heights are only for the picture. Do not use them for shadows or views.
 - Not covered: FAR bonus, water-body setbacks, corner splays, area height controls, environmental assessment, the corner height allowance, and roads 80 m or wider.
