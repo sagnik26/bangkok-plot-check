@@ -57,6 +57,25 @@ The file has 31 polygons from the BMA planning portal (`cpudgiportal.bangkok.go.
 
 The layer lists ย.9-4 with FAR 6 / OSR 5. The legal text says 7 / 4.5. The tool uses the figures from the law and flags that area.
 
+## Plot search (`constants/data/open-ground.bin`)
+
+`scripts/open-ground.mjs` makes this file. The browser loads it at the first search.
+
+1. Divide zone ย.9 into squares of 2 m.
+2. Remove the squares with a building, a road, a railway, water, a park, a school, a hospital or a temple.
+3. Keep the public road lines near the squares that are left.
+4. At a search, put a rectangle of the requested size along each road, at steps of 4 m.
+5. Keep a rectangle only if all its squares are free.
+
+OpenStreetMap alone has about 36% of the buildings in the combined data. In the first test, most matches were on roofs. Overture Maps adds the buildings of Google and Microsoft.
+
+Overture deletes a release after 60 days, so the project keeps its own file. To update the file, run:
+
+```bash
+npm i --no-save pmtiles@4.5.0
+node scripts/open-ground.mjs 2026-12-16.0   # an Overture release
+```
+
 ## Stack
 
 [TECH.md](TECH.md) gives the tech choices, the performance targets and the measurement method.

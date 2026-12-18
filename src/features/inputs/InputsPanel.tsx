@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useFinder } from '../../state/finder'
 import { useSolved } from '../../state/solver'
 import { STEPS } from '../../state/tour/steps'
 import { MAX_OWN_FLOORS, useStore } from '../../state/store'
@@ -71,6 +72,7 @@ function Step({ n, title, done, folded, summary, onEdit, onDone, children, tour 
 export function InputsPanel() {
   const s = useStore()
   const { ring, zone } = useSolved()
+  const findPlot = useFinder((f) => f.show)
   const assumed = ASSUMPTIONS.some((a) => s.assumptions[a.key] !== DEFAULT_ASSUMPTIONS[a.key])
   const changed = assumed || s.maxFloors !== null || s.mix !== null || s.rates !== null
   const plotOk = Boolean(s.plot && ring && !outlineProblem(ring))
@@ -86,6 +88,9 @@ export function InputsPanel() {
 
   return (
     <Panel tour="left" side="left" title="Your plot" open={s.leftOpen} onToggle={() => s.set({ leftOpen: !s.leftOpen })}>
+      {!s.drawing && s.guide === null && (
+        <button className="find-open" onClick={findPlot}><span aria-hidden>⌕</span>Find a place or a plot</button>
+      )}
       <Step n={1} title="Plot" done={plotOk} folded={plotFolded} onEdit={() => edit('plot', true)} onDone={() => edit('plot', false)}
         summary={ring ? `${area(ringArea(ring))} · ${zoneText}` : null}>
         {s.drawing ? (

@@ -4,6 +4,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
 import { covered, useNarrow, usePhone, useShownView, useStacked } from '../../state/layout'
 import { onPhone, useStore } from '../../state/store'
+import { useFinder } from '../../state/finder'
 import { useSurroundings } from '../../state/surroundings'
 import { makeFrame, toLocal } from '../../geometry/project'
 import { dist, ringArea } from '../../geometry/measure'
@@ -33,6 +34,8 @@ function addLayers(map: MapLibre) {
   source('corners')
   source('mids')
   source('draw')
+  source('matches')
+  source('match-pins')
   source('suggest')
   source('suggest-range')
   source('suggest-corners')
@@ -76,6 +79,19 @@ function addLayers(map: MapLibre) {
   })
   map.addLayer({ id: 'mids', type: 'circle', source: 'mids', minzoom: 15, paint: { 'circle-radius': 4, 'circle-color': '#fff', 'circle-stroke-color': '#1d4ed8', 'circle-stroke-width': 1, 'circle-opacity': 0.8 } })
   map.addLayer({ id: 'corners', type: 'circle', source: 'corners', paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-color': '#1d4ed8', 'circle-stroke-width': 2.5 } })
+  // Places from the plot search.
+  const chosen: ['get', string] = ['get', 'chosen']
+  map.addLayer({ id: 'match-fill', type: 'fill', source: 'matches', paint: { 'fill-color': '#7c3aed', 'fill-opacity': ['case', chosen, 0.35, 0.18] } })
+  map.addLayer({ id: 'match-line', type: 'line', source: 'matches', paint: { 'line-color': '#6d28d9', 'line-width': ['case', chosen, 3, 1.5], 'line-dasharray': [2, 1] } })
+  map.addLayer({
+    id: 'match-pins', type: 'circle', source: 'match-pins', layout: { 'circle-sort-key': ['get', 'order'] },
+    paint: { 'circle-radius': ['case', chosen, 15, 11], 'circle-color': ['case', chosen, '#4c1d95', '#7c3aed'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 },
+  })
+  map.addLayer({
+    id: 'match-numbers', type: 'symbol', source: 'match-pins',
+    layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 12, 'symbol-sort-key': ['-', 0, ['get', 'order']] },
+    paint: { 'text-color': '#fff' },
+  })
   map.addLayer({ id: 'draw-line', type: 'line', source: 'draw', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': '#1d4ed8', 'line-width': 2, 'line-dasharray': [2, 1.5] } })
   map.addLayer({ id: 'draw-points', type: 'circle', source: 'draw', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': ['case', ['get', 'first'], 8, 5], 'circle-color': '#1d4ed8', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } })
 }
@@ -106,6 +122,7 @@ export function PlotMap() {
   const view = useShownView(), leftOpen = useStore((x) => x.leftOpen), rightOpen = useStore((x) => x.rightOpen)
   const narrow = useNarrow(), phone = usePhone()
   const conflicts = useSurroundings((x) => x.conflicts), around = useSurroundings((x) => x.data), drawn = useSurroundings((x) => x.drawing)
+  const finding = useFinder((f) => f.open), matches = useFinder((f) => f.matches), chosen = useFinder((f) => f.chosen)
   const [map, setMap] = useState<MapLibre | null>(null)
   const note = useRef<HTMLDivElement>(null)
   const [noteLow, setNoteLow] = useState(false)
@@ -196,7 +213,7 @@ export function PlotMap() {
       }
       // Before the drawing starts, dot 1 of the guide starts it.
       if (guideDot(e)?.n === 1) return void (map.getCanvas().style.cursor = 'pointer')
-      map.getCanvas().style.cursor = hit(e, 'corners') ? 'move' : hit(e, 'mids') || hit(e, 'edges-hit') ? 'pointer' : ''
+      map.getCanvas().style.cursor = hit(e, 'match-pins') ? 'pointer' : hit(e, 'corners') ? 'move' : hit(e, 'mids') || hit(e, 'edges-hit') ? 'pointer' : ''
     })
     const release = () => {
       dragging = null
@@ -286,6 +303,9 @@ export function PlotMap() {
         s.startDrawing()
         return useStore.getState().addPoint(dot.at)
       }
+      const pins: [[number, number], [number, number]] = [[e.point.x - 10, e.point.y - 10], [e.point.x + 10, e.point.y + 10]]
+      const pin = map.getLayer('match-pins') ? map.queryRenderedFeatures(touch ? pins : e.point, { layers: ['match-pins'] })[0] : undefined
+      if (pin) return useFinder.getState().choose(Number(pin.properties.n) - 1)
       if (hit(e, 'corners') || (touch && underFinger(e.point)?.corner !== undefined)) return
       // A finger is less exact than a mouse: look for an edge in a 44 px box.
       const box: [[number, number], [number, number]] = [[e.point.x - 13, e.point.y - 13], [e.point.x + 13, e.point.y + 13]]
@@ -356,6 +376,14 @@ export function PlotMap() {
     ;(map.getSource('affected') as GeoJSONSource).setData(collection(marked.map((b) => feature({ type: 'Polygon', coordinates: source!.data.buildings[b.index].rings }))))
   }, [map, ready, drawing, drawn, conflicts, around])
 
+  // Numbered pins and outlines of the possible plots, while the search panel is open.
+  useEffect(() => {
+    if (!map || !ready) return
+    const put = (id: string, data: GeoJSON.Feature[]) => (map.getSource(id) as GeoJSONSource).setData(collection(finding ? data : []))
+    put('matches', matches.map((m, i) => feature({ type: 'Polygon', coordinates: [[...m.ring, m.ring[0]]] }, { chosen: i === chosen })))
+    put('match-pins', matches.map((m, i) => feature({ type: 'Point', coordinates: mid(m.ring[0], m.ring[2]) }, { n: String(i + 1), chosen: i === chosen, order: i === chosen ? 1000 : -i })))
+  }, [map, ready, finding, matches, chosen])
+
   // The note moves to the bottom when it would hide a corner of the drawing.
   useEffect(() => {
     if (!map || !ready || !drawing) return
@@ -415,7 +443,7 @@ export function PlotMap() {
       <div ref={element} className="map-canvas" />
       {failed && <div className="overlay-note">The map did not load. Check the connection, then reload the page.</div>}
       <div ref={note}><DrawGuide low={noteLow} touch={narrow} /></div>
-      {map && ready && !drawing && guide === null && <MapCard map={map} compact={short || phone} />}
+      {map && ready && !drawing && !finding && guide === null && <MapCard map={map} compact={short || phone} />}
       <div className={`zone-key${drawing && narrow ? ' hidden' : ''}`}><i />Zone ย.9: draw your plot inside a brown area</div>
     </div>
   )

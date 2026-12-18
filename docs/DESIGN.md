@@ -94,6 +94,14 @@ The panel answers one question: "What did I enter?" (changed on 9 Dec 2026).
 - Help shows only in an open step.
 - The Tour opens the step that it points at.
 
+### Find a plot
+
+- The panel **Find a plot** takes the place of the inputs panel. **Back to your plot** closes it.
+- The form has the building type, the size, the size unit, the road width and the area.
+- Possible plots are purple, so they do not look like the plot (blue) or the zone (brown).
+- A click on a pin or a line in the list only shows the place. **Check this plot** replaces the plot, with Undo.
+- The text "Not verified" is always above the list.
+
 ## Views
 
 **Map**

@@ -160,6 +160,30 @@ dl.numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margi
 .floors th:last-child, .floors td:last-child { text-align: right; }
 .floors tfoot td { font-weight: 700; }
 
+/* Find a plot */
+.find-open { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 2px 0 8px; border-color: #c4b5fd; background: #f5f3ff; color: #4c1d95; font-weight: 600; }
+.find-open:hover { background: #ede9fe; }
+.find-open span { font-size: 18px; line-height: 1; }
+button.finder-back { padding: 2px 0; }
+.place-search { display: flex; gap: 6px; }
+.place-search input { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 8px; }
+.places { margin-top: 6px; }
+.places button { width: 100%; text-align: left; border-color: transparent; padding: 5px 8px; }
+.places button span { display: block; font-size: 12px; color: var(--muted); }
+.field-title { font-size: 13px; margin: 10px 0 4px; }
+.segmented.three { grid-template-columns: repeat(3, 1fr); }
+.field select { font: inherit; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; color: var(--text); max-width: 100%; }
+button.find-btn { width: 100%; margin-top: 12px; }
+.matches { list-style: none; margin: 8px 0 0; padding: 0; }
+.results-top { scroll-margin-top: 8px; }
+.match { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border-color: transparent; padding: 6px 8px; }
+.match b { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #7c3aed; color: #fff; font-size: 12px; }
+.match span { min-width: 0; }
+.match strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.match small { color: var(--muted); font-weight: 400; }
+.match-use { padding: 6px 8px 10px 42px; }
+.credit a { color: inherit; }
+
 /* 3D overlays */
 .scene-bar { position: absolute; bottom: 10px; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; flex-wrap: wrap; pointer-events: none; }
 .scene-bar > * { pointer-events: auto; }
@@ -350,7 +374,7 @@ button.guide-skip { padding: 0; margin-bottom: 8px; font-size: 12.5px; }
 /* A finger needs 44 px. */
 @media (pointer: coarse) {
   button, .view-switch button, .design-chips button, .detail-tabs button, .scene-tools button, .layout-menu button, button.link, button.small-btn, .step h3 > .link, .help-btn, .rules-btn, .guide-top button, .panel-head button { min-height: 44px; min-width: 44px; }
-  .field input, .mix-row input { min-height: 44px; font-size: 16px; }
+  .field input, .field select, .place-search input, .mix-row input { min-height: 44px; font-size: 16px; }
   .check { min-height: 44px; align-items: center; }
   .check input { width: 22px; height: 22px; flex: none; }
   summary { min-height: 44px; display: list-item; padding: 11px 0; }
