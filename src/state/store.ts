@@ -56,6 +56,8 @@ type State = {
   findRoads: () => Promise<void>
   /** Replace the plot with a fixed outline. Undo restores the plot and roads from before. */
   fixPlot: (plot: LngLat[], why: string) => void
+  /** Use an outline from the plot search. Undo restores the plot from before, if there was one. */
+  takePlot: (plot: LngLat[], why: string) => void
   /** Mark an edge as a road that the tool assumed. Undo removes it. */
   fixRoad: (edge: number, why: string) => void
   /** The last automatic fix, until the user undoes it or changes the plot. */
@@ -240,6 +242,14 @@ export const useStore = create<State>()(
     if (!s.plot) return
     // The edges change, so the road marks of the old outline do not apply. Look for roads again.
     set({ plot, roads: [], demo: null, design: 'max', lastFix: { why, plot: s.plot, roads: s.roads }, focus: { n: s.focus.n + 1, points: plot } })
+    void get().findRoads()
+  },
+  takePlot: (plot, why) => {
+    set((s) => ({
+      plot, roads: [], demo: null, drawing: null, design: 'max', view: s.view === 'map' ? 'split' : s.view,
+      lastFix: s.plot ? { why, plot: s.plot, roads: s.roads } : null,
+      focus: { n: s.focus.n + 1, points: plot },
+    }))
     void get().findRoads()
   },
   fixRoad: (edge, why) =>

@@ -27,6 +27,7 @@ Draw a plot. The tool shows the rules that apply, the allowed space in 3D and de
 | | Feature | What you get |
 |---|---|---|
 | 🗺️ | **Draw any plot** | Click the corners on the map. The tool checks that the plot is inside zone ย.9. On the first visit, a guide shows each step. |
+| 🔎 | **Find a place or a plot** | Go to a street or a station. Or give a size and a road width: the tool shows possible plots in zone ย.9 as numbered pins. They are not verified. |
 | 🛣️ | **Road edges** | The tool guesses the road edges from the map data and labels each guess. Click an edge to add or remove a road. Enter the real width. |
 | 📜 | **Rules with clauses** | **Rules** in the header lists each rule of zone ย.9 with its clause. |
 | 🧊 | **Allowed space in 3D** | The space that the building can fill, between the real buildings and roads, in a light model-city style. |
@@ -103,13 +104,14 @@ src/
 ├── rules/       every legal figure with its clause (yor9.ts)
 ├── geometry/    projection and floor shapes
 ├── designs/     design search, checklist, solve()
-├── worker/      runs solve() off the main thread
-├── site/        zone check, surroundings, road guess, demo plots
+├── worker/      runs solve() and the plot search off the main thread
+├── site/        zone check, surroundings, road guess, plot search, demo plots
 ├── state/       inputs (Zustand), the link to the worker, tour logic
 ├── components/  shared UI parts
-├── features/    inputs, results, rules table, map, 3D view, tour
+├── features/    inputs, plot search, results, rules table, map, 3D view, tour
 └── app/         page layout and styles
 tests/           unit tests and the import-order test
+scripts/         makes the data file for the plot search
 docs/            PRD, SPEC, TECH, DESIGN, PLAN
 ```
 
@@ -123,6 +125,8 @@ Imports go one way: logic → `state` → `components` → `features` → `app`.
 |---|---|
 | Zone shapes | BMA planning portal, 2013 plan |
 | Map, buildings and roads | OpenStreetMap data through OpenFreeMap tiles |
+| Open ground for the plot search | `constants/data/open-ground.bin`, from OpenStreetMap and Overture Maps buildings (Google Open Buildings, Microsoft), December 2026. This file has the ODbL license, not the MIT license. |
+| Place search | Photon (komoot), with OpenStreetMap data. The browser sends the text that you type to this service. |
 | Construction cost per m² | Thai Valuers Association, standard building prices 2026–2027, October 2026. You can enter your own rates. |
 | Demo plot outlines | OpenStreetMap. They are examples, not legal parcels. Their road widths are assumptions. |
 
@@ -150,6 +154,9 @@ Imports go one way: logic → `state` → `components` → `features` → `app`.
 - The unit mix gives a number of homes. It is an estimate, not a floor plan.
 - A design is one building. There is no podium with a tower.
 - Ground for planting is an estimate. The tool removes a 6 m car way and the fire road from the open space, and checks the area that is left. We did not verify if a fire road can count as planted ground, so the tool does not count it.
+- A possible plot is open ground on the map, not a legal plot. The tool does not know the owner or if the land is for sale. In a check of 20 matches of 800 m² on aerial photos, about 16 showed open or green ground.
+- The plot search gives rectangles along a public road. It does not find irregular plots or plots without a road.
+- The open ground is from December 2026. It does not update by itself.
 - The map data can miss a building or a road, or show one that is gone. Check the plot on the ground.
 - Some tall designs on odd plots have more floors than a developer would build.
 - Most surrounding buildings have no height in the map data. The 3D view invents a height from the building size. These heights are only for the picture. Do not use them for shadows or views.

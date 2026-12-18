@@ -2,11 +2,13 @@ import { lazy, Suspense, useState } from 'react'
 import { clampSplit, savedSplit, SplitHandle } from './SplitHandle'
 import { useNarrow, usePhone, useShownView, useStacked } from '../state/layout'
 import { DrawBar } from '../components/DrawBar'
+import { FinderPanel } from '../features/finder/FinderPanel'
 import { InputsPanel } from '../features/inputs/InputsPanel'
 import { ResultsPanel } from '../features/results/ResultsPanel'
 import { RulesModal } from '../features/rules-modal/RulesModal'
 import { Guide } from '../features/tour/Guide'
 import { APP_NAME } from './brand'
+import { useFinder } from '../state/finder'
 import { LAYOUT_KEY, useStore, type View } from '../state/store'
 
 // The map and 3D libraries are large. The panels show first.
@@ -22,6 +24,7 @@ const VIEWS: { id: View; label: string }[] = [
 export function App() {
   const { set, leftOpen, rightOpen, guide, rulesOpen } = useStore()
   const drawing = useStore((s) => s.drawing !== null)
+  const finding = useFinder((f) => f.open)
   const view = useShownView()
   const phone = usePhone()
   const [split, setSplit] = useState(savedSplit)
@@ -84,11 +87,11 @@ export function App() {
           <>
             {phone && (
               <nav className="sheet-tabs" aria-label="Panels">
-                <button aria-expanded={leftOpen} onClick={() => set({ leftOpen: !leftOpen })}>Your plot</button>
+                <button aria-expanded={leftOpen} onClick={() => set({ leftOpen: !leftOpen })}>{finding ? 'Find a plot' : 'Your plot'}</button>
                 <button aria-expanded={rightOpen} onClick={() => set({ rightOpen: !rightOpen })}>What you can build</button>
               </nav>
             )}
-            <InputsPanel />
+            {finding ? <FinderPanel /> : <InputsPanel />}
             <ResultsPanel />
           </>
         )}
