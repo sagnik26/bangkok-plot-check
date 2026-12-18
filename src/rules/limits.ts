@@ -1,5 +1,6 @@
 import { LARGE, PARKING, ROAD_SETBACK, SIDE_SETBACK } from './yor9'
-import type { BuildingType } from './types'
+import { bigUnitCount, countUnits } from './units'
+import type { Assumptions, SolveInput } from './types'
 
 /** Required distance from the road boundary for road width w. */
 export function roadSetback(w: number): number {
@@ -26,12 +27,21 @@ export function isLargeBuilding(gfa: number, height: number): boolean {
   return gfa > PARKING.largeBuildingArea || (height >= PARKING.largeBuildingTall && gfa > PARKING.largeBuildingTallArea)
 }
 
-export function requiredSpaces(type: BuildingType, bigUnits: boolean, gfa: number, usable: number, height: number): number {
+export type ParkingInput = Pick<SolveInput, 'type' | 'bigUnits' | 'mix'> & { assumptions: Pick<Assumptions, 'officeShare' | 'condoShare'> }
+
+/** Area that people use on the use floors: office rooms, or the homes of a condo. */
+export const netArea = (input: ParkingInput, usable: number) =>
+  (usable * (input.type === 'office' ? input.assumptions.officeShare : input.assumptions.condoShare)) / 100
+
+export function requiredSpaces(input: ParkingInput, gfa: number, usable: number, height: number): number {
   let use = 0
-  // BMA cl. 83 counts the office rooms only. We use the area without parking floors.
-  // It still includes toilets and lifts, which the law leaves out: on the safe side.
-  if (type === 'office') use = usable >= PARKING.officeMinArea ? Math.ceil(usable / PARKING.officePerArea) : 0
-  else if (bigUnits) use = Math.floor(usable / PARKING.condoBigUnit)
+  if (input.type === 'office') {
+    // BMA cl. 83(6) counts the office rooms only, without toilets and lifts. The share is an assumption.
+    const rooms = netArea(input, usable)
+    use = rooms >= PARKING.officeMinArea ? Math.ceil(rooms / PARKING.officePerArea) : 0
+  } else if (input.mix) use = bigUnitCount(countUnits(input.mix, netArea(input, usable)))
+  // With no unit mix, the count uses all the floor area: on the safe side.
+  else if (input.bigUnits) use = Math.floor(usable / PARKING.condoBigUnit)
   const byArea = isLargeBuilding(gfa, height) ? Math.ceil(gfa / PARKING.largePerArea) : 0
   return Math.max(use, byArea)
 }

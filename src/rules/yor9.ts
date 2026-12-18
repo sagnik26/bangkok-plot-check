@@ -62,7 +62,19 @@ export const DEFAULT_ASSUMPTIONS = {
   parkingFloor: 3.0,
   parkingSpaceArea: 30,
   minWidth: 8,
+  // Average space efficiency of high-rise buildings in Shanghai: 75% (Tampere University, January 2026).
+  // Not Bangkok data, so this is our assumption. The user can change both values.
+  officeShare: 75,
+  condoShare: 75,
 }
+
+export const MIN_UNIT_SIZE = 20 // m², MR55 cl. 19
+
+/** Estimate of the ground that can be planted. These widths are assumptions about the layout. */
+export const PLANTING = {
+  way: 6, // m, car way from a road to the building: BMA cl. 88 (two-way entrance)
+  minWidth: 1, // m, a narrower strip is not counted
+} as const
 
 /** Smallest floor plate that a design uses (assumption): room for a core and rooms. */
 export const MIN_PLATE = { low: 150, large: 400 }

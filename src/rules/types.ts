@@ -15,7 +15,15 @@ export type Assumptions = {
   parkingFloor: number
   parkingSpaceArea: number
   minWidth: number
+  /** Office rooms as a share of the use floors, in %. The rest is lifts, stairs, toilets and corridors. */
+  officeShare: number
+  /** Homes as a share of the use floors, in %. */
+  condoShare: number
 }
+
+/** One type of home: its size in m² and its share of the number of homes, in %. */
+export type UnitType = { size: number; share: number }
+export type UnitCount = UnitType & { count: number }
 
 export type SolveInput = {
   /** Plot ring in local metres, not closed. Edge i joins vertex i and i+1. */
@@ -25,6 +33,10 @@ export type SolveInput = {
   bigUnits: boolean
   station: boolean
   assumptions: Assumptions
+  /** The user's own maximum number of floors, parking floors included. null = the law only. */
+  maxFloors?: number | null
+  /** Condo homes by size. null = the bigUnits setting decides the parking. */
+  mix?: UnitType[] | null
 }
 
 export type Floor = {
@@ -59,6 +71,11 @@ export type Design = {
   footprint: number
   openSpace: number
   spaces: number
+  /** Estimate of the ground that can be planted. */
+  planted: Poly[]
+  plantedArea: number
+  /** Estimate of the homes of each type, or null with no unit mix. */
+  units: UnitCount[] | null
   checks: Check[]
   passes: boolean
   /** Why the tool could not make this design. */
