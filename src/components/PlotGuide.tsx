@@ -2,11 +2,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSolved } from '../state/solver'
 import { useStore } from '../state/store'
+import { useSurroundings } from '../state/surroundings'
 import { makeFrame, toLocal } from '../geometry/project'
 import { outlineProblem, ringArea } from '../geometry/measure'
 import { zoneCheck } from '../site/zones'
 import { longestEdge, moveIntoZone, trimToZone, untangle } from '../site/autofix'
-import { area } from './format'
+import { area, plural } from './format'
 
 type Step = { label: string; state: 'ok' | 'bad' | 'todo'; help?: string }
 /** An automatic fix. It runs only on a click, because some fixes take a moment to calculate. */
@@ -112,7 +113,11 @@ export function useGuide() {
   return { steps, action, fix, ready }
 }
 
-export function PlotGuide({ compact = false }: { compact?: boolean }) {
+/** Short title of the card: also the text of the small button that opens it again. */
+export const guideTitle = (guide: NonNullable<ReturnType<typeof useGuide>>) =>
+  guide.steps.find((x) => x.state !== 'ok')?.state === 'bad' ? '⚠ No building yet' : 'One more step'
+
+export function PlotGuide({ compact = false, onClose }: { compact?: boolean; onClose?: () => void }) {
   const guide = useGuide()
   const lastFix = useStore((x) => x.lastFix)
   const undoFix = useStore((x) => x.undoFix)
@@ -125,7 +130,10 @@ export function PlotGuide({ compact = false }: { compact?: boolean }) {
   const problem = guide.steps.find((x) => x.state !== 'ok')
   return (
     <div className={`guide guide-pop ${problem?.state === 'bad' ? 'warn' : ''}`} role="status">
-      <strong>{problem?.state === 'bad' ? '⚠ No building yet' : 'One more step'}</strong>
+      <div className="guide-title-row">
+        <strong>{guideTitle(guide)}</strong>
+        {onClose && <button className="ghost" onClick={onClose} aria-label="Close this message" title="Close. A small button opens it again.">✕</button>}
+      </div>
       {!compact && (
         <ul>
           {guide.steps.map((x) => (
@@ -171,9 +179,10 @@ function FixNote({ why, undo }: { why: string; undo: () => void }) {
   )
 }
 
-/** Live check of the outline while the user draws. */
-export function DrawGuide() {
+/** Live check of the outline while the user draws. Clicks go through it to the map. */
+export function DrawGuide({ low = false, touch = false }: { low?: boolean; touch?: boolean }) {
   const drawing = useStore((s) => s.drawing)
+  const onPlot = useSurroundings((s) => s.drawing?.conflicts)
   const check = useMemo(() => {
     if (!drawing || drawing.length < 3) return null
     const frame = makeFrame(drawing)
@@ -189,9 +198,13 @@ export function DrawGuide() {
   }, [drawing])
   if (!drawing) return null
   return (
-    <div className="draw-note">
-      <p>{drawing.length < 3 ? 'Click inside a brown area to add each corner.' : 'Click the first corner or double-click to finish.'} Backspace undoes. Escape cancels.</p>
+    <div className={`draw-note ${low ? 'low' : ''}`} role="status">
+      {touch
+        ? <p>{drawing.length < 3 ? 'Tap inside a brown area to add each corner.' : 'Tap the first corner or Finish.'}</p>
+        : <p>{drawing.length < 3 ? 'Click inside a brown area to add each corner.' : 'Click the first corner or double-click to finish.'} Backspace undoes. Escape cancels.</p>}
       {check && <p className={check.warn ? 'warn' : 'ok'}>{check.warn ? `⚠ ${check.warn}` : `✓ ${check.ok}`} {check.size}</p>}
+      {onPlot?.publicRoad && <p className="warn">⚠ A {onPlot.publicRoad.name} crosses this shape.</p>}
+      {Boolean(onPlot?.count) && <p className="warn">⚠ Covers {plural(onPlot!.count, 'existing building')}.</p>}
     </div>
   )
 }

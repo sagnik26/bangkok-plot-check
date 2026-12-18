@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { clampSplit, savedSplit, SplitHandle } from './SplitHandle'
-import { useNarrow, useStacked } from '../state/layout'
+import { useNarrow, usePhone, useShownView, useStacked } from '../state/layout'
+import { DrawBar } from '../components/DrawBar'
 import { InputsPanel } from '../features/inputs/InputsPanel'
 import { ResultsPanel } from '../features/results/ResultsPanel'
 import { RulesModal } from '../features/rules-modal/RulesModal'
@@ -19,7 +20,10 @@ const VIEWS: { id: View; label: string }[] = [
 ]
 
 export function App() {
-  const { view, set, leftOpen, rightOpen, guide, rulesOpen } = useStore()
+  const { set, leftOpen, rightOpen, guide, rulesOpen } = useStore()
+  const drawing = useStore((s) => s.drawing !== null)
+  const view = useShownView()
+  const phone = usePhone()
   const [split, setSplit] = useState(savedSplit)
   const narrow = useNarrow()
   const stacked = useStacked()
@@ -48,7 +52,8 @@ export function App() {
           </button>
         </div>
         <div className="view-switch" role="group" aria-label="View">
-          {VIEWS.map((v) => (
+          {/* A phone shows one view at a time. */}
+          {VIEWS.filter((v) => !phone || v.id !== 'split').map((v) => (
             <button key={v.id} aria-pressed={view === v.id} onClick={() => set({ view: v.id })}>{v.label}</button>
           ))}
           {/* A floating menu beside the view switch chooses the Map + 3D layout. It takes no room on the map.
@@ -68,14 +73,25 @@ export function App() {
           <span aria-hidden>▶</span>Tour
         </button>
       </header>
-      <main className={`${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'}`}>
+      <main className={`${leftOpen ? '' : 'left-closed'} ${rightOpen ? '' : 'right-closed'}${narrow && drawing ? ' drawing' : ''}`}>
         <section className={`views view-${view}${view === 'split' && stacked ? ' stacked' : ''}`} style={{ '--split': `${split * 100}%` } as React.CSSProperties}>
           <Suspense fallback={<div className="map loading">Loading the map…</div>}><PlotMap /></Suspense>
           <Suspense fallback={<div className="scene loading">Loading 3D…</div>}><Scene3D /></Suspense>
           {view === 'split' && <SplitHandle split={split} onChange={setSplit} />}
         </section>
-        <InputsPanel />
-        <ResultsPanel />
+        {/* On a phone or a tablet the map needs the room while the user draws: a small bar takes the place of the panels. */}
+        {narrow && drawing ? <DrawBar /> : (
+          <>
+            {phone && (
+              <nav className="sheet-tabs" aria-label="Panels">
+                <button aria-expanded={leftOpen} onClick={() => set({ leftOpen: !leftOpen })}>Your plot</button>
+                <button aria-expanded={rightOpen} onClick={() => set({ rightOpen: !rightOpen })}>What you can build</button>
+              </nav>
+            )}
+            <InputsPanel />
+            <ResultsPanel />
+          </>
+        )}
         <RulesModal />
         <Guide />
       </main>

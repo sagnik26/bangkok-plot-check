@@ -10,6 +10,7 @@ const lambert = (color: number, extra: THREE.MeshLambertMaterialParameters = {})
 const materials = {
   plot: lambert(0x9fdcae),
   road: lambert(0xd9a05b),
+  planted: lambert(0x4fa866),
   halo: new THREE.MeshBasicMaterial({ color: 0xc7dafc, transparent: true, opacity: 0.9, depthWrite: false }),
   envelope: new THREE.MeshBasicMaterial({ color: 0x1d4ed8, transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide }),
 }
@@ -100,6 +101,17 @@ export function buildSite(ring: Ring, roads: RoadEdge[]): THREE.Object3D[] {
     ...segments(border, lines.plot),
     ...segments(roadLines, lines.road),
   ]
+}
+
+/** The ground that can be planted: an estimate. */
+export function buildPlanted(polys: Poly[]): THREE.Object3D[] {
+  const parts = polys.map((p) => {
+    const g = new THREE.ShapeGeometry(shapeOf(p))
+    g.rotateX(-Math.PI / 2)
+    g.translate(0, 0.06, 0)
+    return g
+  })
+  return shaded(merged(parts, materials.planted, { tip: 'Ground for planting (estimate): the open space without the car way and the fire road' }), false)
 }
 
 export function buildEnvelope(floors: Floor[]): THREE.Object3D[] {

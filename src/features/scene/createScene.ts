@@ -3,9 +3,9 @@ import * as THREE from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js'
 import { abs, float, length, mix, pass, screenUV, smoothstep, uniform, vec2 } from 'three/tsl'
-import type { Floor, RoadEdge, Ring } from '../../rules/types'
-import { buildDesign, buildEnvelope, buildSite } from './buildMeshes'
-import { buildContext, ownerOf, type ContextData, type PartIndex } from './buildSurroundings'
+import type { Floor, Poly, RoadEdge, Ring } from '../../rules/types'
+import { buildDesign, buildEnvelope, buildPlanted, buildSite } from './buildMeshes'
+import { buildContext, buildRemoved, ownerOf, type ContextData, type PartIndex } from './buildSurroundings'
 import { signedArea } from './cityStyle'
 import { centroid } from '../../geometry/measure'
 
@@ -85,7 +85,7 @@ export async function createScene(host: HTMLElement) {
   }
   controls.addEventListener('change', render)
 
-  const groups = { context: new THREE.Group(), site: new THREE.Group(), envelope: new THREE.Group(), design: new THREE.Group() }
+  const groups = { context: new THREE.Group(), site: new THREE.Group(), planted: new THREE.Group(), removed: new THREE.Group(), envelope: new THREE.Group(), design: new THREE.Group() }
   scene.add(...Object.values(groups))
 
   const replace = (group: THREE.Group, objects: THREE.Object3D[]) => {
@@ -153,11 +153,12 @@ export async function createScene(host: HTMLElement) {
       const r = renderer.domElement.getBoundingClientRect()
       pointer.set(((event.clientX - r.left) / r.width) * 2 - 1, -((event.clientY - r.top) / r.height) * 2 + 1)
       ray.setFromCamera(pointer, camera)
-      const targets = [groups.design, groups.site, groups.envelope, groups.context].filter((g) => g.visible)
+      const targets = [groups.design, groups.planted, groups.site, groups.envelope, groups.removed, groups.context].filter((g) => g.visible)
       const hits = ray.intersectObjects(targets, true).filter((h) => (h.object as THREE.Mesh).isMesh && tipFor(h))
-      // The allowed space is see-through: prefer the building or plot behind it.
+      // The allowed space and the removed buildings are see-through: prefer the building or plot behind them.
       let hit = hits[0]
-      if (hit?.object.parent === groups.envelope) hit = hits.find((h) => h.object.parent === groups.design || h.object.parent === groups.site) ?? hit
+      const clear = (h: typeof hit) => h.object.parent === groups.envelope || h.object.parent === groups.removed
+      if (hit && clear(hit)) hit = hits.find((h) => [groups.design, groups.planted, groups.site].includes(h.object.parent as THREE.Group)) ?? hits.find((h) => h.object.parent === groups.removed) ?? hit
       const text = hit ? tipFor(hit) : null
       onHover(text ? { text, x: event.clientX - r.left, y: event.clientY - r.top } : null)
     })
@@ -176,7 +177,8 @@ export async function createScene(host: HTMLElement) {
     setEnvelope(floors: Floor[] | null) {
       replace(groups.envelope, floors ? buildEnvelope(floors) : [])
     },
-    setDesign(floors: Floor[] | null, use?: string) {
+    setDesign(floors: Floor[] | null, use?: string, planted: Poly[] = []) {
+      replace(groups.planted, buildPlanted(planted))
       // The label sits 3 m above the middle of the largest part of the top floor.
       const top = floors?.[floors.length - 1]
       const part = top?.polys.reduce((a, b) => (b.outer.length && Math.abs(signedArea(b.outer)) > Math.abs(signedArea(a.outer)) ? b : a))
@@ -187,8 +189,10 @@ export async function createScene(host: HTMLElement) {
     },
     setContext(data: ContextData | null) {
       replace(groups.context, data ? buildContext(data) : [])
+      replace(groups.removed, data ? buildRemoved(data.removed) : [])
     },
-    setVisible(envelope: boolean, context: boolean, design = true) {
+    setVisible(envelope: boolean, context: boolean, removed: boolean, design = true) {
+      groups.removed.visible = removed
       groups.envelope.visible = envelope
       groups.context.visible = context
       groups.design.visible = design

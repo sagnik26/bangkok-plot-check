@@ -1,21 +1,34 @@
 import { useState } from 'react'
 import { useSolved } from '../../state/solver'
 import { STEPS } from '../../state/tour/steps'
-import { useStore } from '../../state/store'
+import { MAX_OWN_FLOORS, useStore } from '../../state/store'
 import { outlineProblem, ringArea } from '../../geometry/measure'
 import { DEFAULT_ASSUMPTIONS } from '../../rules/yor9'
-import type { Assumptions } from '../../rules/types'
+import { COST_SOURCE } from '../../rules/costs'
+import type { OwnRates } from '../../designs/value'
+import type { Assumptions, BuildingType } from '../../rules/types'
 import { NumberField } from '../../components/NumberField'
 import { Panel } from '../../components/Panel'
 import { area } from '../../components/format'
+import { FIRST_MIX, MixEditor } from './MixEditor'
 
-const ASSUMPTIONS: { key: keyof Assumptions; label: string; min: number; max: number; step: number; unit: string }[] = [
+const ASSUMPTIONS: { key: keyof Assumptions; label: string; min: number; max: number; step: number; unit: string; only?: BuildingType }[] = [
   { key: 'condoFloor', label: 'Condo floor height', min: 2.6, max: 6, step: 0.1, unit: 'm' },
   { key: 'officeFloor', label: 'Office floor height', min: 3, max: 6, step: 0.1, unit: 'm' },
   { key: 'parkingFloor', label: 'Parking floor height', min: 2.4, max: 5, step: 0.1, unit: 'm' },
   { key: 'parkingSpaceArea', label: 'Area per parking space', min: 20, max: 50, step: 1, unit: 'm²' },
   { key: 'minWidth', label: 'Narrowest part to build on', min: 4, max: 20, step: 0.5, unit: 'm' },
+  { key: 'condoShare', label: 'Homes, share of the floor', min: 30, max: 100, step: 1, unit: '%', only: 'condo' },
+  { key: 'officeShare', label: 'Office rooms, share of the floor', min: 30, max: 100, step: 1, unit: '%', only: 'office' },
 ]
+
+const RATES: { key: keyof OwnRates; label: string }[] = [
+  { key: 'useLow', label: 'Use floors, low' },
+  { key: 'useHigh', label: 'Use floors, high' },
+  { key: 'parkingLow', label: 'Parking floors, low' },
+  { key: 'parkingHigh', label: 'Parking floors, high' },
+]
+const NO_RATES: OwnRates = { useLow: null, useHigh: null, parkingLow: null, parkingHigh: null }
 
 /**
  * One step of the panel. A finished step folds into one line with its summary and an Edit button.
@@ -58,7 +71,8 @@ function Step({ n, title, done, folded, summary, onEdit, onDone, children, tour 
 export function InputsPanel() {
   const s = useStore()
   const { ring, zone } = useSolved()
-  const changed = ASSUMPTIONS.some((a) => s.assumptions[a.key] !== DEFAULT_ASSUMPTIONS[a.key])
+  const assumed = ASSUMPTIONS.some((a) => s.assumptions[a.key] !== DEFAULT_ASSUMPTIONS[a.key])
+  const changed = assumed || s.maxFloors !== null || s.mix !== null || s.rates !== null
   const plotOk = Boolean(s.plot && ring && !outlineProblem(ring))
   // Steps that the user opened again with Edit. The tour opens the step that it points at.
   const [editing, setEditing] = useState({ plot: false, roads: false })
@@ -129,11 +143,23 @@ export function InputsPanel() {
 
       <details className="more">
         <summary><span aria-hidden>⚙</span> Options{changed ? ' (changed)' : ''}</summary>
+        <NumberField label="Maximum floors" min={1} max={MAX_OWN_FLOORS} step={1} unit="" placeholder="none" value={s.maxFloors}
+          onChange={(v) => s.set({ maxFloors: v })} onClear={() => s.set({ maxFloors: null })} />
+        <p className="hint small">Your own limit, with the parking floors. The law still applies.</p>
         {s.type === 'condo' ? (
-          <label className="check">
-            <input type="checkbox" checked={s.bigUnits} onChange={(e) => s.set({ bigUnits: e.target.checked })} />
-            Units of 60 m² or larger (need more parking)
-          </label>
+          <>
+            {!s.mix && (
+              <label className="check">
+                <input type="checkbox" checked={s.bigUnits} onChange={(e) => s.set({ bigUnits: e.target.checked })} />
+                Units of 60 m² or larger (need more parking)
+              </label>
+            )}
+            <label className="check">
+              <input type="checkbox" checked={s.mix !== null} onChange={(e) => s.set({ mix: e.target.checked ? FIRST_MIX : null })} />
+              Set a mix of unit sizes
+            </label>
+            {s.mix && <MixEditor mix={s.mix} onChange={(mix) => s.set({ mix })} />}
+          </>
         ) : (
           <label className="check">
             <input type="checkbox" checked={s.station} onChange={(e) => s.set({ station: e.target.checked })} />
@@ -141,10 +167,21 @@ export function InputsPanel() {
           </label>
         )}
         <p className="hint small">Assumptions, not law:</p>
-        {ASSUMPTIONS.map((a) => (
+        {ASSUMPTIONS.filter((a) => !a.only || a.only === s.type).map((a) => (
           <NumberField key={a.key} label={a.label} min={a.min} max={a.max} step={a.step} unit={a.unit} value={s.assumptions[a.key]} onChange={(v) => s.set({ assumptions: { ...s.assumptions, [a.key]: v } })} />
         ))}
-        {changed && <button className="ghost" onClick={() => s.set({ assumptions: DEFAULT_ASSUMPTIONS })}>Reset assumptions</button>}
+        <p className="hint small">Construction cost, baht per m²:</p>
+        <label className="check">
+          <input type="checkbox" checked={s.rates !== null} onChange={(e) => s.set({ rates: e.target.checked ? NO_RATES : null })} />
+          Use my own cost rates
+        </label>
+        {s.rates
+          ? RATES.map((r) => (
+              <NumberField key={r.key} label={r.label} min={0} max={1_000_000} step={100} unit="฿" placeholder="empty" value={s.rates![r.key]}
+                onChange={(v) => s.set({ rates: { ...s.rates!, [r.key]: v } })} onClear={() => s.set({ rates: { ...s.rates!, [r.key]: null } })} />
+            ))
+          : <p className="hint small">Now: {COST_SOURCE.name}, {COST_SOURCE.date}. The rate depends on the number of floors.</p>}
+        {changed && <button className="ghost" onClick={() => s.set({ assumptions: DEFAULT_ASSUMPTIONS, maxFloors: null, mix: null, rates: null })}>Reset options</button>}
       </details>
     </Panel>
   )

@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DEMOS } from '../../site/demos'
 import { useSolved } from '../../state/solver'
-import { useStore } from '../../state/store'
+import { onPhone, useStore } from '../../state/store'
 import { outlineProblem } from '../../geometry/measure'
 import { SUGGESTED } from '../../state/tour/area'
 import { advance, needsFix, stepIndex, STEPS, type GuideContext } from '../../state/tour/steps'
@@ -45,8 +45,8 @@ function place(t: Box | null, card: { w: number; h: number }, inside: boolean) {
   if (inside) return { left: clampX(t.left + t.width - card.w - 24), top: clampY(t.top + t.height - card.h - 24) }
   if (t.left + t.width + GAP + card.w < W - 12) return { left: t.left + t.width + GAP, top: clampY(t.top) }
   if (t.left - GAP - card.w > 12) return { left: t.left - GAP - card.w, top: clampY(t.top) }
-  if (t.top + t.height + GAP + card.h < H - 12) return { left: clampX(t.left), top: t.top + t.height + GAP }
-  if (t.top - GAP - card.h > 12) return { left: clampX(t.left), top: t.top - GAP - card.h }
+  if (t.top + t.height + GAP + card.h < H - 12) return { left: clampX(t.left), top: clampY(t.top + t.height + GAP) }
+  if (t.top - GAP - card.h > 12) return { left: clampX(t.left), top: clampY(t.top - GAP - card.h) }
   return { left: clampX(t.left + (t.width - card.w) / 2), top: clampY(t.top + t.height - card.h - 24) }
 }
 
@@ -111,9 +111,12 @@ export function Guide() {
     const setup = step?.setup
     if (!setup) return
     const patch: Parameters<typeof set>[0] = {}
-    if (setup.view) patch.view = setup.view
+    // A phone has one view at a time, so the 3D step needs the 3D view.
+    if (setup.view) patch.view = onPhone() && step.target === 'scene' ? '3d' : setup.view
     if (setup.leftOpen !== undefined) patch.leftOpen = setup.leftOpen
     if (setup.rightOpen !== undefined) patch.rightOpen = setup.rightOpen
+    // On a phone, an open sheet covers half of the map.
+    if (onPhone() && step.target === 'map') patch.leftOpen = patch.rightOpen = false
     set(patch)
     if (setup.showZone) moveTo(zoneView())
     if (setup.showArea) moveTo(areaView())
@@ -133,6 +136,16 @@ export function Guide() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step?.id])
+
+  // The target can be below the visible part of a panel, mostly in the short sheet of a phone.
+  useEffect(() => {
+    if (!step?.target) return
+    const t = setTimeout(() => {
+      const el = document.querySelector(`.panel [data-tour="${step.target}"]`)
+      el?.scrollIntoView({ block: 'nearest' })
+    }, 120)
+    return () => clearTimeout(t)
+  }, [step])
 
   // Follow the target on the screen: panels open, views change and the map moves.
   useEffect(() => {

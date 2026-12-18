@@ -1,16 +1,19 @@
-import { Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent } from 'maplibre-gl'
+import { Map as MapLibre, NavigationControl, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent, type MapTouchEvent } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
-import { covered, useStacked } from '../../state/layout'
-import { useStore } from '../../state/store'
+import { covered, useNarrow, usePhone, useShownView, useStacked } from '../../state/layout'
+import { onPhone, useStore } from '../../state/store'
+import { useSurroundings } from '../../state/surroundings'
 import { makeFrame, toLocal } from '../../geometry/project'
 import { dist, ringArea } from '../../geometry/measure'
 import type { LngLat } from '../../rules/types'
 import { zonesGeoJson } from '../../site/zones'
 import { RANGE_RING, SUGGESTED } from '../../state/tour/area'
 import { AREA_STEPS, STEPS } from '../../state/tour/steps'
-import { DrawGuide, PlotGuide } from '../../components/PlotGuide'
+import { DrawGuide } from '../../components/PlotGuide'
+import { MapCard } from './MapCard'
+import { hits, project } from './placement'
 
 setWorkerUrl(workerUrl)
 
@@ -24,6 +27,7 @@ const mid = (a: LngLat, b: LngLat): LngLat => [(a[0] + b[0]) / 2, (a[1] + b[1]) 
 function addLayers(map: MapLibre) {
   const source = (id: string, data: GeoJSON.FeatureCollection = collection([])) => map.addSource(id, { type: 'geojson', data })
   source('zones', zonesGeoJson)
+  source('affected')
   source('plot')
   source('edges')
   source('corners')
@@ -34,6 +38,9 @@ function addLayers(map: MapLibre) {
   source('suggest-corners')
   map.addLayer({ id: 'zones-fill', type: 'fill', source: 'zones', paint: { 'fill-color': '#8b5e3c', 'fill-opacity': 0.28 } })
   map.addLayer({ id: 'zones-line', type: 'line', source: 'zones', paint: { 'line-color': '#8b5e3c', 'line-width': 1.5 } })
+  // Existing buildings that the design replaces: the same ones as in the 3D view.
+  map.addLayer({ id: 'affected-fill', type: 'fill', source: 'affected', paint: { 'fill-color': '#dc2626', 'fill-opacity': 0.28 } })
+  map.addLayer({ id: 'affected-line', type: 'line', source: 'affected', paint: { 'line-color': '#b91c1c', 'line-width': 1.5, 'line-dasharray': [2, 1] } })
   map.addLayer({ id: 'suggest-range', type: 'line', source: 'suggest-range', paint: { 'line-color': '#15803d', 'line-width': 1.5, 'line-opacity': 0.7, 'line-dasharray': [0.5, 2] } })
   map.addLayer({ id: 'suggest-fill', type: 'fill', source: 'suggest', paint: { 'fill-color': '#22c55e', 'fill-opacity': 0.18 } })
   map.addLayer({ id: 'suggest-line', type: 'line', source: 'suggest', paint: { 'line-color': '#15803d', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } })
@@ -76,9 +83,15 @@ function addLayers(map: MapLibre) {
 function fit(map: MapLibre, points: LngLat[], animate: boolean) {
   const lng = points.map((p) => p[0]), lat = points.map((p) => p[1])
   const s = useStore.getState()
-  const side = covered(s.view, s.leftOpen, s.rightOpen, 'map')
-  const padding = { top: 70, bottom: 60, left: 60 + side.left, right: 60 + side.right }
+  // The page can have a new layout since the last frame, for example when the panels open again after drawing.
+  map.resize()
   const canvas = map.getCanvas()
+  const side = covered(s.view, s.leftOpen, s.rightOpen, 'map', canvas.clientHeight)
+  // On a phone, the card of the guide sits at the bottom of the map.
+  const card = onPhone() && s.guide !== null && !side.bottom ? 190 : 0
+  const edge = onPhone() ? 36 : 60
+  const padding = { top: onPhone() ? 56 : 70, bottom: edge + side.bottom + card, left: edge + side.left, right: edge + side.right }
+  if (padding.top + padding.bottom > canvas.clientHeight - 60) padding.top = padding.bottom = 24
   if (padding.left + padding.right > canvas.clientWidth - 80) padding.left = padding.right = 40
   map.fitBounds([[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]], { padding, maxZoom: 20, animate, duration: 800 })
 }
@@ -90,8 +103,12 @@ export function PlotMap() {
   const [failed, setFailed] = useState(false)
   const hover = useRef<LngLat | null>(null)
   const { plot, roads, drawing, focus, guide } = useStore()
-  const view = useStore((x) => x.view), leftOpen = useStore((x) => x.leftOpen), rightOpen = useStore((x) => x.rightOpen)
-  const side = covered(view, leftOpen, rightOpen, 'map')
+  const view = useShownView(), leftOpen = useStore((x) => x.leftOpen), rightOpen = useStore((x) => x.rightOpen)
+  const narrow = useNarrow(), phone = usePhone()
+  const conflicts = useSurroundings((x) => x.conflicts), around = useSurroundings((x) => x.data), drawn = useSurroundings((x) => x.drawing)
+  const [map, setMap] = useState<MapLibre | null>(null)
+  const note = useRef<HTMLDivElement>(null)
+  const [noteLow, setNoteLow] = useState(false)
   // A stacked Map + 3D makes the map short. The card then hides its step list to keep the plot visible.
   const stacked = useStacked()
   const short = view === 'split' && stacked
@@ -108,6 +125,7 @@ export function PlotMap() {
       attributionControl: { compact: true },
     })
     mapRef.current = map
+    setMap(map)
     map.addControl(new NavigationControl({ showCompass: false }), 'bottom-right')
     map.addControl(new ScaleControl({}), 'bottom-left')
     // A resize clears the canvas. Draw again at once, before the browser paints, or a drag of the
@@ -129,6 +147,10 @@ export function PlotMap() {
     let dragging: number | null = null
     // A press on an edge dot adds a corner only when the mouse moves. A plain click marks the road.
     let pending: { edge: number; x: number; y: number } | null = null
+    // A finger covers the corner, so the corner keeps its distance to the finger.
+    let grab = { x: 0, y: 0 }
+    let touched = 0
+    const byTouch = () => performance.now() - touched < 700
     const point = (e: MapMouseEvent): LngLat => [e.lngLat.lng, e.lngLat.lat]
     const hit = (e: MapMouseEvent, layer: string) => (map.getLayer(layer) ? map.queryRenderedFeatures(e.point, { layers: [layer] })[0] : undefined)
     // A corner dot of the guide within 14 px of the pointer, if the guide shows them.
@@ -182,6 +204,58 @@ export function PlotMap() {
     }
     window.addEventListener('mouseup', release)
 
+    /** The corner or edge dot for a finger: the nearest one in a 44 px target. A corner wins over an edge dot. */
+    const TOUCH = 22
+    const underFinger = (at: { x: number; y: number }) => {
+      const ring = useStore.getState().plot
+      if (!ring) return null
+      const nearest = (points: LngLat[]) =>
+        points
+          .map((p, i) => ({ i, at: map.project(p) }))
+          .map((p) => ({ ...p, d: Math.hypot(p.at.x - at.x, p.at.y - at.y) }))
+          .filter((p) => p.d <= TOUCH)
+          .sort((a, b) => a.d - b.d)[0]
+      const corner = nearest(ring)
+      if (corner) return { corner: corner.i, at: corner.at }
+      const middle = map.getZoom() >= 15 ? nearest(ring.map((p, i) => mid(p, ring[(i + 1) % ring.length]))) : undefined
+      return middle ? { edge: middle.i, at: middle.at } : null
+    }
+    const stopTouch = () => {
+      touched = performance.now()
+      dragging = null
+      pending = null
+      grab = { x: 0, y: 0 }
+    }
+    map.on('touchstart', (e: MapTouchEvent) => {
+      touched = performance.now()
+      // A second finger starts a zoom: let go of the corner.
+      if (e.points.length > 1) return stopTouch()
+      if (useStore.getState().drawing) return
+      const target = underFinger(e.point)
+      if (!target) return
+      e.preventDefault() // the map does not move
+      grab = { x: target.at.x - e.point.x, y: target.at.y - e.point.y }
+      if (target.corner !== undefined) dragging = target.corner
+      else pending = { edge: target.edge!, x: e.point.x, y: e.point.y }
+    })
+    map.on('touchmove', (e: MapTouchEvent) => {
+      if (e.points.length > 1 || (dragging === null && !pending)) return
+      e.preventDefault()
+      const to = map.unproject([e.point.x + grab.x, e.point.y + grab.y])
+      const p: LngLat = [to.lng, to.lat]
+      if (pending) {
+        if (Math.hypot(e.point.x - pending.x, e.point.y - pending.y) <= 6) return
+        useStore.getState().insertCorner(pending.edge, p)
+        dragging = pending.edge + 1
+        pending = null
+      }
+      const i = dragging!
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => useStore.getState().moveCorner(i, p))
+    })
+    map.on('touchend', stopTouch)
+    map.on('touchcancel', stopTouch)
+
     map.on('moveend', () => {
       const c = map.getCenter()
       const round = (v: number) => Math.round(v * 1000) / 1000
@@ -192,11 +266,12 @@ export function PlotMap() {
 
     map.on('click', (e) => {
       const s = useStore.getState()
+      const touch = byTouch()
       if (s.drawing) {
         const first = s.drawing[0]
         if (first && s.drawing.length >= 3) {
           const a = map.project(first)
-          if (Math.hypot(a.x - e.point.x, a.y - e.point.y) < 12) return s.finishDrawing()
+          if (Math.hypot(a.x - e.point.x, a.y - e.point.y) < (touch ? 22 : 12)) return s.finishDrawing()
         }
         const last = s.drawing.at(-1)
         if (last) {
@@ -211,8 +286,10 @@ export function PlotMap() {
         s.startDrawing()
         return useStore.getState().addPoint(dot.at)
       }
-      if (hit(e, 'corners')) return
-      const edge = hit(e, 'mids') ?? hit(e, 'edges-hit')
+      if (hit(e, 'corners') || (touch && underFinger(e.point)?.corner !== undefined)) return
+      // A finger is less exact than a mouse: look for an edge in a 44 px box.
+      const box: [[number, number], [number, number]] = [[e.point.x - 13, e.point.y - 13], [e.point.x + 13, e.point.y + 13]]
+      const edge = hit(e, 'mids') ?? hit(e, 'edges-hit') ?? (touch && map.getLayer('edges-hit') ? map.queryRenderedFeatures(box, { layers: ['edges-hit'] })[0] : undefined)
       if (edge) s.toggleRoad(Number(edge.properties.edge))
     })
     map.on('dblclick', (e) => {
@@ -240,6 +317,7 @@ export function PlotMap() {
       observer.disconnect()
       map.remove()
       mapRef.current = null
+      setMap(null)
       setReady(false)
     }
   }, [])
@@ -270,9 +348,37 @@ export function PlotMap() {
     }
   }, [ready, plot, roads, drawing])
 
+  // Mark the existing buildings that the plot covers, also during drawing.
+  useEffect(() => {
+    if (!map || !ready) return
+    const source = drawing ? drawn : conflicts && around ? { data: around, conflicts } : null
+    const marked = (source?.conflicts.buildings ?? []).filter((b) => !b.duplicate && source!.data.buildings[b.index])
+    ;(map.getSource('affected') as GeoJSONSource).setData(collection(marked.map((b) => feature({ type: 'Polygon', coordinates: source!.data.buildings[b.index].rings }))))
+  }, [map, ready, drawing, drawn, conflicts, around])
+
+  // The note moves to the bottom when it would hide a corner of the drawing.
+  useEffect(() => {
+    if (!map || !ready || !drawing) return
+    const place = () => {
+      const box = note.current?.querySelector('.draw-note')
+      if (!box) return
+      const w = box.clientWidth, h = box.clientHeight, left = (map.getCanvas().clientWidth - w) / 2
+      setNoteLow(hits({ left, top: 10, width: w, height: h }, project(map, drawing)))
+    }
+    place()
+    map.on('moveend', place)
+    return () => void map.off('moveend', place)
+  }, [map, ready, drawing, drawn])
+
   useEffect(() => {
     if (mapRef.current && ready) fit(mapRef.current, focus.points, true)
   }, [ready, focus])
+
+  // On a phone, a sheet that opens or closes changes the free part of the map.
+  useEffect(() => {
+    const { plot: now, drawing: busy } = useStore.getState()
+    if (mapRef.current && ready && phone && now && !busy) fit(mapRef.current, now, true)
+  }, [ready, phone, leftOpen, rightOpen])
 
   // The guide shows where the user can draw a plot that works.
   const suggest = guide !== null && AREA_STEPS.includes(STEPS[guide]?.id)
@@ -308,9 +414,9 @@ export function PlotMap() {
     <div className="map" data-tour="map">
       <div ref={element} className="map-canvas" />
       {failed && <div className="overlay-note">The map did not load. Check the connection, then reload the page.</div>}
-      <DrawGuide />
-      {!drawing && guide === null && <div className="map-guide" style={{ left: `calc(50% + ${(side.left - side.right) / 2}px)` }}><PlotGuide compact={short} /></div>}
-      <div className="zone-key"><i />Zone ย.9: draw your plot inside a brown area</div>
+      <div ref={note}><DrawGuide low={noteLow} touch={narrow} /></div>
+      {map && ready && !drawing && guide === null && <MapCard map={map} compact={short || phone} />}
+      <div className={`zone-key${drawing && narrow ? ' hidden' : ''}`}><i />Zone ย.9: draw your plot inside a brown area</div>
     </div>
   )
 }
